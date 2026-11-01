@@ -4,6 +4,8 @@
 
 # Import / Export Helfer – Home Assistant Add-on
 
+<a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
+
 Ein Add-on, um **einzelne Home‑Assistant‑Elemente gezielt zu exportieren und wieder zu importieren** – ideal zum Migrieren zwischen Instanzen oder für punktuelle Backups (Helfer, Automationen, Skripte, Szenen, Blueprints).
 
 > Repository: [https://github.com/Q14siX/ha\_import\_export\_helfer](https://github.com/Q14siX/ha_import_export_helfer)

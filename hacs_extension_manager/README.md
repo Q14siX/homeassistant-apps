@@ -9,6 +9,8 @@
 [![Architektur](https://img.shields.io/badge/Architektur-amd64%20%7C%20aarch64-informational)](https://github.com/Q14siX/homeassistant-apps)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green)](LICENSE)
 
+<a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
+
 Home-Assistant-App zur Sicherung, Entfernung, Installation und Wiederherstellung von HACS- und lokal installierten Erweiterungen. Die App verwendet eine responsive Ingress-Weboberfläche und ist ausschließlich für Home-Assistant-Administratoren sichtbar.
 
 > Diese Anwendung ist eine **Home-Assistant-App** und ausdrücklich **keine Home-Assistant-Integration**.

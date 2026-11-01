@@ -1,5 +1,7 @@
 # Q14siX.de - Home Assistant Apps
 
+<a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
+
 ## Deutsch
 
 Dieses Repository stellt mehrere Home Assistant Apps in einem gemeinsamen Repository bereit.

@@ -1,5 +1,7 @@
 # Gotify Server for Home Assistant
 
+<a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
+
 ## Deutsch
 
 **Gotify Server** bringt einen selbst gehosteten Push-Nachrichten-Server direkt in Home Assistant. Die App startet einen vollständigen Gotify-Server, speichert seine Daten dauerhaft im App-Datenverzeichnis und bindet die Weboberfläche sauber in Home Assistant ein.

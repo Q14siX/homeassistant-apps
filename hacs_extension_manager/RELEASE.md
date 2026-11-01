@@ -1,5 +1,7 @@
 # Release 20260726.190947
 
+<a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
+
 ## Automatische Update-Prüfung und Quellenfilter
 
 Diese Version erweitert den HACS Erweiterungsmanager um eine automatische Versionsprüfung und einen zusätzlichen Filter für die Installationsquelle.
