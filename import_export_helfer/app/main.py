@@ -1,5 +1,8 @@
 import os
 import json
+import hashlib
+import re
+import unicodedata
 import glob
 import zipfile
 import io
@@ -76,6 +79,30 @@ YAML_LIST_MAP = {
         'name_key': 'name'
     }
 }
+def make_automation_export_filename(alias, automation_id, extension, used_names):
+    """Use a portable alias-based archive path without losing stable manifest IDs."""
+    def slug(value):
+        replacements = str.maketrans({'Ä':'Ae','Ö':'Oe','Ü':'Ue','ä':'ae','ö':'oe','ü':'ue','ß':'ss'})
+        text = unicodedata.normalize('NFKD', str(value).translate(replacements))
+        text = text.encode('ascii', 'ignore').decode('ascii').lower()
+        return re.sub(r'[^a-z0-9]+', '_', text).strip('_')[:80].rstrip('_')
+    label = slug(alias if isinstance(alias, str) and alias.strip() else '')
+    label = label or slug(automation_id) or 'unbenannt'
+    folder = 'yaml_item' if extension == 'yaml' else 'storage_item'
+    base = f'automation_{label}'
+    path = f'{folder}/{base}.{extension}'
+    if path in used_names:
+        short_id = hashlib.sha256(str(automation_id).encode('utf-8')).hexdigest()[:8]
+        base = f'{base}_{short_id}'
+        path = f'{folder}/{base}.{extension}'
+        counter = 2
+        while path in used_names:
+            path = f'{folder}/{base}_{counter}.{extension}'
+            counter += 1
+    used_names.add(path)
+    return path
+
+
 def load_json(filepath):
     try:
         if os.path.exists(filepath):
@@ -348,6 +375,7 @@ def api_export_items():
         item_ids = data.get('item_ids', [])
         memory_file = io.BytesIO()
         manifest = []
+        used_export_filenames = set()
         with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
             for full_id in item_ids:
                 try:
@@ -386,14 +414,25 @@ def api_export_items():
                     elif item_type in STORAGE_FILES_MAP:
                         storage_item = get_storage_item_by_id(item_type, item_key)
                         if storage_item:
-                            filename = f"storage_item/{item_type.lower()}_{item_key}.json"
+                            if item_type == 'Automation':
+                                filename = make_automation_export_filename(
+                                    storage_item.get('alias') or storage_item.get('name'),
+                                    item_key, 'json', used_export_filenames
+                                )
+                            else:
+                                filename = f"storage_item/{item_type.lower()}_{item_key}.json"
                             zf.writestr(filename, json.dumps(storage_item, indent=2))
                             manifest.append({'id': full_id, 'type': 'storage_item', 'storage_key': STORAGE_FILES_MAP[item_type]['file_key'], 'item_id': item_key, 'zip_path': filename, 'name': storage_item.get('alias') or storage_item.get('name')})
                     elif item_type in YAML_LIST_MAP:
                         yaml_item = get_yaml_list_item_by_id(item_type, item_key)
                         if yaml_item:
                             clean_type = item_type.lower().replace(' (yaml)', '').replace(' ', '_')
-                            filename = f"yaml_item/{clean_type}_{item_key}.yaml"
+                            if item_type == 'Automation (YAML)':
+                                filename = make_automation_export_filename(
+                                    yaml_item.get('alias'), item_key, 'yaml', used_export_filenames
+                                )
+                            else:
+                                filename = f"yaml_item/{clean_type}_{item_key}.yaml"
                             string_stream = io.StringIO()
                             yaml.dump(yaml_item, string_stream)
                             zf.writestr(filename, string_stream.getvalue())
