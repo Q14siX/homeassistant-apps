@@ -1,4 +1,4 @@
-[![Version](https://img.shields.io/badge/version-v20261208.1-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer) [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Q14siX/homeassistant-apps/blob/main/LICENSE) ![Languages](https://img.shields.io/badge/languages-1-blue.svg)
+[![Version](https://img.shields.io/badge/version-20261208.174236-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer) [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Q14siX/homeassistant-apps/blob/main/LICENSE) ![Languages](https://img.shields.io/badge/languages-1-blue.svg)
 
 -----
 
@@ -12,7 +12,7 @@ Ein Add-on, um **einzelne Home‑Assistant‑Elemente gezielt zu exportieren und
 
 -----
 
-## 🏷️ Lesbare Dateinamen für Automationen (v20261208.1)
+## 🏷️ Lesbare Dateinamen für Automationen (20261208.174236)
 
 Beim Export einzelner Automationen verwendet das ZIP-Archiv jetzt den **Alias** statt der internen numerischen ID als Dateinamen. Beispiel: Aus `automation_1769000049534.yaml` wird `automation_wohnzimmerlicht_einschalten.yaml`. Das gilt sowohl für YAML-Automationen (`.yaml`) als auch für gespeicherte Automationen (`.json`).
 
