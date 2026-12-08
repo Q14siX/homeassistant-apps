@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 
 class DashboardResourceError(RuntimeError):
@@ -88,7 +88,7 @@ def resource_spec(destination: Path, config_root: Path) -> tuple[str, str, str]:
         raise DashboardResourceError("Ressourcendatei liegt außerhalb von www.") from exc
     resource_type = "css" if entry.suffix.lower() == ".css" else "module"
     cache_key = hashlib.sha256(entry.read_bytes()).hexdigest()[:14]
-    return f"/local/{relative_entry.as_posix()}?v={cache_key}", resource_type, relative.parts[0]
+    return f"/local/{relative_entry.as_posix()}?v={cache_key}&managed_by=hacs_extension_manager", resource_type, relative.parts[0]
 
 
 def _resources(client: Any) -> list[dict[str, Any]]:
@@ -109,6 +109,10 @@ def _id(item: dict[str, Any]) -> str:
 
 def _type(item: dict[str, Any]) -> str:
     return str(item.get("res_type") or item.get("type") or "module")
+
+
+def _owned(url: str) -> bool:
+    return parse_qs(urlsplit(url).query).get("managed_by") == ["hacs_extension_manager"]
 
 
 def _match(item: dict[str, Any], folder: str, filename: str) -> bool:
@@ -157,11 +161,11 @@ def register_dashboard_resource(
         old = matches[0]
         previous_url = str(old.get("url") or "")
         previous_type = _type(old)
+        if not _owned(previous_url):
+            # Also protects the new built-in Marketplace's /local/community URLs.
+            return {"status": "externally_managed", "url": previous_url}
         if repair:
-            # Even a /local/ entry may be owned by the built-in Marketplace.
             return {"status": "already_registered", "url": previous_url}
-        if urlsplit(previous_url).path.startswith("/hacsfiles/"):
-            return {"status": "hacs_managed", "url": previous_url}
         if previous_url == url and previous_type == resource_type:
             return {"status": "already_registered", "url": url}
         resource_id = _id(old)
@@ -222,7 +226,9 @@ def unregister_dashboard_resources(
     records = [
         {"id": _id(item), "url": str(item["url"]), "type": _type(item)}
         for item in _resources(client)
-        if isinstance(item.get("url"), str) and urlsplit(item["url"]).path.startswith(prefix)
+        if isinstance(item.get("url"), str)
+        and urlsplit(item["url"]).path.startswith(prefix)
+        and _owned(item["url"])
     ]
     completed = []
     try:
