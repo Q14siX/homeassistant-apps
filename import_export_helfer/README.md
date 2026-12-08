@@ -12,6 +12,16 @@ Ein Add-on, um **einzelne Home‑Assistant‑Elemente gezielt zu exportieren und
 
 -----
 
+## 🏷️ Lesbare Dateinamen für Automationen (v20261208.1)
+
+Beim Export einzelner Automationen verwendet das ZIP-Archiv jetzt den **Alias** statt der internen numerischen ID als Dateinamen. Beispiel: Aus `automation_1769000049534.yaml` wird `automation_wohnzimmerlicht_einschalten.yaml`. Das gilt sowohl für YAML-Automationen (`.yaml`) als auch für gespeicherte Automationen (`.json`).
+
+- Umlaute werden in Dateinamen lesbar umgesetzt (z. B. `ü` → `ue`); Sonderzeichen, Leerzeichen und Pfadtrennzeichen werden sicher bereinigt.
+- Doppelte Aliasnamen erhalten einen eindeutigen Zusatz, damit im ZIP keine Datei überschrieben wird.
+- Ist kein verwendbarer Alias vorhanden, wird weiterhin die ID als Dateiname verwendet.
+- Die ursprünglichen Automations-IDs und YAML-/JSON-Inhalte bleiben unverändert. `export_manifest.json` verweist auf die tatsächlich erzeugten Dateien und erhält die eindeutige ID, damit bestehende Importabläufe funktionieren.
+- Bereits erzeugte ältere ZIP-Exporte können weiterhin importiert werden, da der Import seine Zuordnung aus `export_manifest.json` liest.
+
 ## ✨ Funktionen
 
   - Export einzelner Elemente (z. B. **Helper**, **Automationen**, **Skripte**, **Szenen**, **Blueprints**)
