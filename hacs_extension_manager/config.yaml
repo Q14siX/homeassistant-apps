@@ -1,5 +1,5 @@
 name: "HACS Erweiterungsmanager"
-version: "20261208.180000"
+version: "20261208.171100"
 slug: "hacs_extension_manager"
 description: >-
   HACS-Erweiterungen verwalten und lokale Dashboard-Ressourcen automatisch registrieren.
