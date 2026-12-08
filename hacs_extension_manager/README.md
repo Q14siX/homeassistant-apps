@@ -5,7 +5,7 @@
 # HACS Erweiterungsmanager
 
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/apps/)
-[![Version](https://img.shields.io/badge/Version-20261208.180000-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager)
+[![Version](https://img.shields.io/badge/Version-20261208.171100-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager)
 [![Architektur](https://img.shields.io/badge/Architektur-amd64%20%7C%20aarch64-informational)](https://github.com/Q14siX/homeassistant-apps)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green)](LICENSE)
 
@@ -25,7 +25,7 @@ https://github.com/Q14siX/homeassistant-apps
 
 Danach kann der **HACS Erweiterungsmanager** direkt aus dem App-Store installiert werden.
 
-## 20261208.180000 – automatische Dashboard-Ressourcen
+## 20261208.171100 – automatische Dashboard-Ressourcen
 - Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
 - Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
 - Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
