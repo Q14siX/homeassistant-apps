@@ -81,6 +81,18 @@ In der Repository-Wurzel liegt die bereits vorhandene `repository.yaml`; eine zu
 
 -----
 
+## 🔄 Update wird im Home-Assistant-App-Store nicht angeboten?
+
+**Wichtig für bestehende Installationen:** Die frühere eigenständige Quelle `https://github.com/Q14siX/ha_import_export_helfer` ist **archiviert** und enthält nur `v20251107.1623`. Neue Versionen wie `20261208.174236` erscheinen ausschließlich in `https://github.com/Q14siX/homeassistant-apps`.
+
+Home Assistant bildet die interne App-ID aus **Repository-ID und App-Slug**. Eine Installation aus dem alten Einzelrepository erhält daher **keine Updates** aus dem neuen Sammelrepository, selbst wenn App-Name und Slug identisch sind. Die Umstellung lässt sich nicht durch bloßes Neuladen der Repository-Daten beheben.
+
+**Migration auf die dauerhaft gepflegte Quelle:** Vollständige Home-Assistant-Sicherung erstellen, das Sammelrepository `https://github.com/Q14siX/homeassistant-apps` im App-Store hinzufügen, anschließend die alte Installation aus dem Einzelrepository entfernen und die App aus dem Sammelrepository neu installieren. Vor dem Entfernen bestehende App-Einstellungen dokumentieren. Auch bei gleichen Namen bitte die Repository-Herkunft prüfen. Automationen und andere Home-Assistant-Konfigurationsdaten bleiben außerhalb dieser App unter `/config`; vor jeder Migration trotzdem sichern.
+
+**Alternative ohne Neuinstallation:** Das alte Einzelrepository müsste von seinem Eigentümer zunächst entarchiviert und die neue Version dort veröffentlicht werden. Derzeit ist das Repository schreibgeschützt.
+
+**Wenn die App bereits aus `homeassistant-apps` installiert wurde:** App-Store-Daten neu laden. Falls die Version danach nicht erscheint, zunächst Supervisor-Protokolle auf einen Fehler bei der Repository-Verarbeitung prüfen. Auf älteren Home-Assistant-Versionen kann zudem die Update-Entität kurzzeitig einen veralteten Stand anzeigen.
+
 ## ⚙️ Konfiguration / Betrieb
 
   - **Ingress** (empfohlen):  
