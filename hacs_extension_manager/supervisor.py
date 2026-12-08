@@ -146,6 +146,45 @@ class HomeAssistantClient:
             raise SupervisorError("HACS lieferte keine Repository-Liste.")
         return [item for item in result if isinstance(item, dict)]
 
+    def get_lovelace_info(self) -> dict[str, Any]:
+        """Get resource mode when supported; older Core releases may omit this call."""
+        result = self.websocket_command({"type": "lovelace/info"})
+        return result if isinstance(result, dict) else {}
+
+    def list_dashboard_resources(self) -> list[dict[str, Any]]:
+        """List UI-managed Lovelace resource entries using Core's WebSocket API."""
+        result = self.websocket_command({"type": "lovelace/resources"})
+        if isinstance(result, dict):
+            result = result.get("resources")
+        if not isinstance(result, list):
+            raise SupervisorError("Home Assistant meldet keine gültige Ressourcenliste.")
+        return [r for r in result if isinstance(r, dict)]
+
+    def create_dashboard_resource(self, url: str, resource_type: str) -> dict[str, Any]:
+        result = self.websocket_command({
+            "type": "lovelace/resources/create",
+            "url": url,
+            "res_type": resource_type,
+        })
+        return result if isinstance(result, dict) else {}
+
+    def update_dashboard_resource(
+        self, resource_id: str, url: str, resource_type: str
+    ) -> dict[str, Any]:
+        result = self.websocket_command({
+            "type": "lovelace/resources/update",
+            "resource_id": resource_id,
+            "url": url,
+            "res_type": resource_type,
+        })
+        return result if isinstance(result, dict) else {}
+
+    def delete_dashboard_resource(self, resource_id: str) -> None:
+        self.websocket_command({
+            "type": "lovelace/resources/delete",
+            "resource_id": resource_id,
+        })
+
     def remove_hacs_repository(self, repository_id: str) -> None:
         self.websocket_command(
             {"type": "hacs/repository/remove", "repository": str(repository_id)}
