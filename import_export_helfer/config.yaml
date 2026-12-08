@@ -1,5 +1,5 @@
 name: "Import / Export Helfer"
-version: "v20261208.1"
+version: "20261208.174236"
 slug: "import_export_helfer"
 description: "Sichert und stellt einzelne Home Assistant Elemente (Helfer, YAML, etc.) wieder her."
 arch:
