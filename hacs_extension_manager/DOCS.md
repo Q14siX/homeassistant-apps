@@ -14,7 +14,7 @@
 5. Die App starten.
 6. Optional **In Seitenleiste anzeigen** aktivieren.
 
-## 20261208.180000 – automatische Dashboard-Ressourcen
+## 20261208.171100 – automatische Dashboard-Ressourcen
 - Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
 - Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
 - Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
