@@ -11,11 +11,11 @@ Datum: 08.12.2026
 - Die Automations-ID in der YAML-/JSON-Datei und die Zuordnung in export_manifest.json bleiben erhalten.
 - Der ZIP-Import bleibt mit älteren Exporten kompatibel, da er das Manifest als Datenquelle nutzt.
 
-## Installationsquellen und Updates
+## Ausschließliche Update-Quelle
 
-Die bisherige Einzelquelle `Q14siX/ha_import_export_helfer` ist wieder aktiviert und stellt die Version `20261208.174943` ebenfalls bereit. Bestehende Nutzer können ihre bisherige Repository-Quelle beibehalten, ohne die App zu deinstallieren. Neue Installationen sind sowohl über das ursprüngliche Einzelrepository als auch das Sammelrepository `Q14siX/homeassistant-apps` möglich.
+Neue Versionen werden ausschließlich über [Q14siX/homeassistant-apps](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer) bereitgestellt. Das ehemalige Einzelrepository `Q14siX/ha_import_export_helfer` ist stillgelegt und darf keine weiteren Releases erhalten. Seine irrtümlich veröffentlichten Änderungen wurden rückgängig gemacht.
 
-Home Assistant unterscheidet App-Installationen anhand der Repository-ID und des App-Slugs; deshalb müssen Updates stets aus der ursprünglich installierten Quelle kommen. Nach einer Aktualisierung des Quellrepositories ggf. im Home-Assistant-App-Store die Repository-Daten neu laden.
+Home Assistant unterscheidet App-Installationen anhand der Repository-ID und des App-Slugs. Bestehende Installationen aus dem alten Einzelrepository bekommen dieses Update daher nicht automatisch. Vor einer Umstellung auf das Sammelrepository die Home-Assistant-Installation vollständig sichern und die vorhandene App-Konfiguration dokumentieren. Eine automatische Migration zwischen diesen Quellen ist nicht zugesichert.
 
 ## Kompatibilität
 Keine Änderung an der YAML-Syntax, den Home-Assistant-APIs oder dem Importformat. Regressionstests für Dateinamen, Duplikate, Pfadbereinigung und beide Dateitypen sind in tests/ enthalten.
