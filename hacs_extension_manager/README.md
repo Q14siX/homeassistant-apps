@@ -5,7 +5,7 @@
 # HACS Erweiterungsmanager
 
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/apps/)
-[![Version](https://img.shields.io/badge/Version-20260726.190947-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager)
+[![Version](https://img.shields.io/badge/Version-20261208.180000-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager)
 [![Architektur](https://img.shields.io/badge/Architektur-amd64%20%7C%20aarch64-informational)](https://github.com/Q14siX/homeassistant-apps)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green)](LICENSE)
 
@@ -24,6 +24,17 @@ https://github.com/Q14siX/homeassistant-apps
 ```
 
 Danach kann der **HACS Erweiterungsmanager** direkt aus dem App-Store installiert werden.
+
+## 20261208.180000 – automatische Dashboard-Ressourcen
+- Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
+- Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
+- Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
+- Lässt HACS-, Marketplace- und manuell verwaltete Ressourcen unangetastet.
+- Stellt bei fehlerhafter Registrierung bisherige Dateien wieder her.
+- Entfernt beim Deinstallieren nur eigene Ressourcen.
+- Bietet einen Reparaturknopf für bereits installierte lokale Frontend-Karten.
+- Unterstützt ältere Home-Assistant-Versionen ohne lovelace/info per API-Fallback, soweit deren Ressourcen-API verfügbar ist.
+- Bei YAML-verwalteten Ressourcen wird ein sicherer Fehler angezeigt.
 
 ## Funktionen
 
