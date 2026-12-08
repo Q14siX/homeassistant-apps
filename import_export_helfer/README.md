@@ -1,4 +1,4 @@
-[![Version](https://img.shields.io/github/v/release/Q14siX/ha_import_export_helfer)](https://github.com/Q14siX/ha_import_export_helfer/releases) [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) ![Languages](https://img.shields.io/badge/languages-1-blue.svg) ![Status](https://img.shields.io/badge/status-stable-brightgreen.svg) ![Downloads](https://img.shields.io/github/downloads/Q14siX/ha_import_export_helfer/total)
+[![Version](https://img.shields.io/badge/version-v20261208.1-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer) [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Q14siX/homeassistant-apps/blob/main/LICENSE) ![Languages](https://img.shields.io/badge/languages-1-blue.svg)
 
 -----
 
@@ -8,7 +8,7 @@
 
 Ein Add-on, um **einzelne Home‑Assistant‑Elemente gezielt zu exportieren und wieder zu importieren** – ideal zum Migrieren zwischen Instanzen oder für punktuelle Backups (Helfer, Automationen, Skripte, Szenen, Blueprints).
 
-> Repository: [https://github.com/Q14siX/ha\_import\_export\_helfer](https://github.com/Q14siX/ha_import_export_helfer)
+> Aktive App: [Import / Export Helfer im Sammel-Repository](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer). Das frühere Einzelrepository ist archiviert und erhält keine neuen Versionen.
 
 -----
 
@@ -55,39 +55,29 @@ Die Benutzeroberfläche ist vollständig responsiv und passt sich an alle Bildsc
 
 1.  In Home Assistant: **Einstellungen → Add-ons → Add-on‑Store → ⋮ (oben rechts) → Repositories**
 2.  Repository‑URL eintragen:  
-       `https://github.com/Q14siX/ha_import_export_helfer`
+       `https://github.com/Q14siX/homeassistant-apps`
 3.  Das Add-on **„Import / Export Helfer“** auswählen → **Installieren** → **Starten** → **Öffnen**
 
 > Hinweis: Das Repo kann **ein einzelnes Add-on** enthalten. Achte darauf, dass im Repo‑Root eine `repository.json` liegt und das Add-on in einem Unterordner (z. B. `import_export_helfer/`) mit `config.yaml` vorhanden ist.
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQ14siX%2Fha_import_export_helfer)
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQ14siX%2Fhomeassistant-apps)
 
-**Beispielstruktur:**
+**Aktive Repository-Struktur:**
 
-```
-ha_import_export_helfer/
-├─ build.yaml
-├─ config.yaml
-├─ Dockerfile
-├─ run.sh
-├─ README.md
-├─ icon.png
-└─ app/
-   ├─ main.py
-   ├─ requirements.txt
-   └─ templates
-      └─ index.html
+```text
+homeassistant-apps/
+├── repository.yaml
+├── README.md
+└── import_export_helfer/
+    ├── config.yaml
+    ├── Dockerfile
+    ├── README.md
+    ├── RELEASE.md
+    └── app/
+        └── main.py
 ```
 
-**repository.json (Beispiel):**
-
-```json
-{
-  "name": "Import / Export Helfer",
-  "url": "https://github.com/Q14siX/ha_import_export_helfer",
-  "maintainer": "Q14siX"
-}
-```
+In der Repository-Wurzel liegt die bereits vorhandene `repository.yaml`; eine zusätzliche `repository.json` ist nicht erforderlich.
 
 -----
 
@@ -179,4 +169,4 @@ jobs:
 
 ## 📄 Lizenz
 
-Dieses Repository steht unter der **MIT-Lizenz**. Siehe [`LICENSE`](https://github.com/Q14siX/ha_import_export_helfer/blob/main/LICENSE).
+Dieses Repository steht unter der **MIT-Lizenz**. Siehe [`LICENSE`](https://github.com/Q14siX/homeassistant-apps/blob/main/LICENSE).
