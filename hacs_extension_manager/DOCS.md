@@ -14,6 +14,19 @@
 5. Die App starten.
 6. Optional **In Seitenleiste anzeigen** aktivieren.
 
+## 20261208.171100 – automatische Dashboard-Ressourcen
+- Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
+- Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
+- Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
+- Lässt HACS-, Marketplace- und manuell verwaltete Ressourcen unangetastet.
+- Stellt bei fehlerhafter Registrierung bisherige Dateien wieder her.
+- Entfernt beim Deinstallieren nur eigene Ressourcen.
+- Bietet einen Reparaturknopf für bereits installierte lokale Frontend-Karten.
+- Unterstützt ältere Home-Assistant-Versionen ohne lovelace/info per API-Fallback, soweit deren Ressourcen-API verfügbar ist.
+- Bei YAML-verwalteten Ressourcen wird ein sicherer Fehler angezeigt.
+
+**Hinweis zur Kompatibilität:** Ältere Core-Versionen ohne `lovelace/info` verwenden die API direkt. Fehlt diese, bleibt die bisherige Installation erhalten und der Fehler wird gemeldet. Im YAML-Ressourcenmodus sind automatische Einträge nicht möglich. Der Manager verändert niemals Home Assistants `.storage`-Dateien.
+
 ## Installierte Erweiterungen filtern
 
 Oberhalb der Erweiterungsliste stehen drei kombinierbare Filter zur Verfügung:

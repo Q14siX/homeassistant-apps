@@ -337,6 +337,10 @@
     try {
       const result = await parseJson(await api('api/install', { method: 'POST', body: data }));
       toast(`${result.name} wurde als ${result.category_label} installiert.`);
+      if (result.resource_registration?.url) {
+        toast(`Dashboard-Ressource: ${result.resource_registration.url}`, 'success', 9000);
+      }
+      if (result.warning) toast(result.warning, 'warning', 10000);
       if (result.hacs_tracking_note) toast(result.hacs_tracking_note, 'warning', 11000);
       form.reset();
       $('fileLabel').textContent = 'Noch keine Datei ausgewählt';
@@ -363,6 +367,21 @@
     transfer.items.add(event.dataTransfer.files[0]);
     $('zipFile').files = transfer.files;
     $('fileLabel').textContent = transfer.files[0].name;
+  });
+
+  $('repairResourcesButton').addEventListener('click', async () => {
+    setBusy(true, 'Dashboard-Ressourcen werden geprüft …');
+    try {
+      const result = await parseJson(await api('api/dashboard-resources/repair', { method: 'POST' }));
+      toast(`Geprüft: ${result.checked}, neu registriert: ${result.registered}, aktualisiert: ${result.updated}, Fehler: ${result.errors}.`, result.errors ? 'warning' : 'success', 11000);
+      for (const item of (result.results || []).filter((entry) => entry.status === 'error')) {
+        toast(`${item.name}: ${item.message}`, 'error', 10000);
+      }
+    } catch (error) {
+      toast(error.message, 'error', 11000);
+    } finally {
+      setBusy(false);
+    }
   });
 
   $('restartNow').addEventListener('click', async (event) => {

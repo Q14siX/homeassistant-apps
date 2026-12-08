@@ -12,7 +12,8 @@ from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
-from manager import APP_VERSION, ExtensionManager, ManagerError
+from manager import APP_VERSION, ManagerError
+from resource_manager import ExtensionManager
 from supervisor import HomeAssistantClient, SupervisorError
 from update_checker import UpdateChecker
 
@@ -184,6 +185,13 @@ def install():
         temp_path.unlink(missing_ok=True)
     RESTART_REQUIRED = True
     return jsonify({"ok": True, "restart_required": True, **result})
+
+
+@app.post("/api/dashboard-resources/repair")
+def repair_dashboard_resources():
+    """Opt-in repair of missing entries for existing locally installed cards."""
+    result = MANAGER.repair_frontend_resources()
+    return jsonify({"ok": True, **result})
 
 
 @app.post("/api/restart")

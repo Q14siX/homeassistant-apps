@@ -1,46 +1,22 @@
-# Release 20260726.190947
+# Release 20261208.171100
 
-<a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
+## 20261208.171100 – automatische Dashboard-Ressourcen
+- Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
+- Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
+- Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
+- Lässt HACS-, Marketplace- und manuell verwaltete Ressourcen unangetastet.
+- Stellt bei fehlerhafter Registrierung bisherige Dateien wieder her.
+- Entfernt beim Deinstallieren nur eigene Ressourcen.
+- Bietet einen Reparaturknopf für bereits installierte lokale Frontend-Karten.
+- Unterstützt ältere Home-Assistant-Versionen ohne lovelace/info per API-Fallback, soweit deren Ressourcen-API verfügbar ist.
+- Bei YAML-verwalteten Ressourcen wird ein sicherer Fehler angezeigt.
 
-## Automatische Update-Prüfung und Quellenfilter
 
-Diese Version erweitert den HACS Erweiterungsmanager um eine automatische Versionsprüfung und einen zusätzlichen Filter für die Installationsquelle.
+## Upgrade
 
-## Repository
+1. Feature-Zweig prüfen und in main übernehmen.
+2. In Home Assistant den App-Store neu laden, HACS Erweiterungsmanager aktualisieren und App neu starten.
+3. Bereits installierte Energy Flow Card über „Fehlende Ressourcen reparieren“ nachregistrieren.
+4. Ressourcenliste in Einstellungen → Dashboards kontrollieren und Dashboard hart neu laden.
 
-```text
-https://github.com/Q14siX/homeassistant-apps
-```
-
-App-Verzeichnis:
-
-```text
-hacs_extension_manager
-```
-
-## Änderungen
-
-- automatische Prüfung auf neue App-Versionen beim Start
-- regelmäßige Versionsprüfung standardmäßig alle 6 Stunden
-- App-Store wird vor der Prüfung neu eingelesen
-- Anzeige von installierter und neuester verfügbarer Version
-- auffälliger Hinweis bei verfügbarem Update
-- manuelle Sofortprüfung über **Jetzt prüfen**
-- konfigurierbares Prüfintervall von 1 bis 168 Stunden
-- zusätzliche Quellenfilter **Alle Quellen**, **Nur HACS** und **Nur lokal**
-- Quellenfilter mit Suche und Kategoriefilter kombinierbar
-- lokale Erweiterungen erhalten eine eigene farbliche Kennzeichnung
-- Repository- und Dokumentationsverweise auf `Q14siX/homeassistant-apps` umgestellt
-- Versionsangaben auf `20260726.190947` aktualisiert
-
-## Aktualisierung
-
-1. Den Ordner `hacs_extension_manager` im Repository `https://github.com/Q14siX/homeassistant-apps` durch die neue Version ersetzen.
-2. Änderungen nach GitHub übertragen.
-3. In Home Assistant **Einstellungen → Apps → App-Store** öffnen.
-4. **Nach Updates suchen** ausführen.
-5. Den HACS Erweiterungsmanager aktualisieren und neu starten.
-
-## Hinweis
-
-Die automatische Prüfung informiert über eine neue Version. Die App installiert ein Update nicht selbstständig. Ist die automatische App-Aktualisierung im Home-Assistant-Supervisor aktiviert, zeigt die App diesen Status im Update-Hinweis an.
+Tests mit simulierten Home-Assistant-Clients ersetzen keine realen Upgrade-/Versionsprüfungen. Ältere Home-Assistant-Versionen werden bestmöglich unterstützt, soweit die Lovelace-Ressourcen-WebSocket-API vorhanden ist.

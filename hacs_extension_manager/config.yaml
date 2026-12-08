@@ -1,8 +1,8 @@
 name: "HACS Erweiterungsmanager"
-version: "20260726.190947"
+version: "20261208.171100"
 slug: "hacs_extension_manager"
 description: >-
-  Installierte HACS-Erweiterungen sichern, herunterladen, löschen und aus ZIP-Dateien wiederherstellen.
+  HACS-Erweiterungen verwalten und lokale Dashboard-Ressourcen automatisch registrieren.
 url: "https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager"
 startup: application
 boot: auto
