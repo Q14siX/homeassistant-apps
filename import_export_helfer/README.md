@@ -8,7 +8,7 @@
 
 Ein Add-on, um **einzelne Home‑Assistant‑Elemente gezielt zu exportieren und wieder zu importieren** – ideal zum Migrieren zwischen Instanzen oder für punktuelle Backups (Helfer, Automationen, Skripte, Szenen, Blueprints).
 
-> Aktive App: [Import / Export Helfer im Sammel-Repository](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer). Das ursprüngliche Einzelrepository wird wieder gepflegt und erhält ebenfalls Updates für bestehende Installationen.
+> Aktive App: [Import / Export Helfer im Sammel-Repository](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer). Das frühere Einzelrepository ist stillgelegt. Änderungen und neue Versionen werden ausschließlich im Sammelrepository veröffentlicht.
 
 -----
 
@@ -83,11 +83,13 @@ In der Repository-Wurzel liegt die bereits vorhandene `repository.yaml`; eine zu
 
 ## 🔄 Update wird im Home-Assistant-App-Store nicht angeboten?
 
-**Beide Repository-Quellen werden jetzt gepflegt.** Die Version `20261208.174943` liegt sowohl im Sammelrepository `Q14siX/homeassistant-apps` als auch im ursprünglichen Einzelrepository `Q14siX/ha_import_export_helfer`.
+**Einzige gepflegte Installationsquelle:** [Q14siX/homeassistant-apps](https://github.com/Q14siX/homeassistant-apps). Aktuelle Version: `20261208.174943`.
 
-Home Assistant unterscheidet App-Installationen anhand der Repository-ID und des App-Slugs. Bestehende Installationen können deshalb einfach **ihre bisherige Installationsquelle beibehalten**. Nach dem Veröffentlichen des Updates im jeweiligen Repository im Home-Assistant-App-Store die Repository-Daten neu laden. Falls das Update nicht sofort angeboten wird, Supervisor-Protokolle auf Verarbeitungsfehler prüfen.
+Das ehemalige Einzelrepository [Q14siX/ha_import_export_helfer](https://github.com/Q14siX/ha_import_export_helfer) ist stillgelegt und darf keine weiteren Releases erhalten. Home Assistant unterscheidet App-Installationen anhand der Repository-ID und des App-Slugs. Eine App aus dem alten Einzelrepository wird daher nicht automatisch über das Sammelrepository aktualisiert.
 
-**Eine Deinstallation oder Migration zwischen den beiden Quellen ist für dieses Update nicht erforderlich.**
+**Wer noch die alte Quelle verwendet:** Vor der Migration eine vollständige Home-Assistant-Sicherung erstellen, das Sammelrepository im App-Store hinzufügen, die bestehende Installation einschließlich benötigter Einstellungen sichern und kontrolliert zur neuen Quelle wechseln. Die neue App wird unter einer anderen Repository-ID geführt; keine automatische Übernahme versprechen.
+
+**Wer bereits die Sammelquelle verwendet:** App-Store-Repository-Daten aktualisieren und die neue Version installieren. Bei fehlender Updateanzeige die Repository-URL und Supervisor-Protokolle prüfen.
 
 ## ⚙️ Konfiguration / Betrieb
 
