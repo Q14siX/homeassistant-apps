@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 20261208.180000 – automatische Dashboard-Ressourcen
+- Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
+- Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
+- Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
+- Lässt HACS-, Marketplace- und manuell verwaltete Ressourcen unangetastet.
+- Stellt bei fehlerhafter Registrierung bisherige Dateien wieder her.
+- Entfernt beim Deinstallieren nur eigene Ressourcen.
+- Bietet einen Reparaturknopf für bereits installierte lokale Frontend-Karten.
+- Unterstützt ältere Home-Assistant-Versionen ohne lovelace/info per API-Fallback, soweit deren Ressourcen-API verfügbar ist.
+- Bei YAML-verwalteten Ressourcen wird ein sicherer Fehler angezeigt.
+
+
 ## 20260726.190947
 
 - automatische Update-Prüfung über die Home-Assistant-Supervisor-API ergänzt
