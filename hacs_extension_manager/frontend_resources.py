@@ -131,7 +131,7 @@ def _check_mode(client: Any) -> None:
         info = client.get_lovelace_info()
     except Exception as exc:
         # Legacy Home Assistant can lack lovelace/info; let the write API decide.
-        if "unknown_command" in str(exc).lower():
+        if any(marker in str(exc).lower() for marker in ("unknown_command", "unknown command")):
             return
         raise DashboardResourceError(
             "Lovelace konnte nicht abgefragt werden: " + str(exc)
