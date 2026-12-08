@@ -1,4 +1,4 @@
-[![Version](https://img.shields.io/badge/version-20261208.174236-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer) [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Q14siX/homeassistant-apps/blob/main/LICENSE) ![Languages](https://img.shields.io/badge/languages-1-blue.svg)
+[![Version](https://img.shields.io/badge/version-20261208.174943-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer) [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Q14siX/homeassistant-apps/blob/main/LICENSE) ![Languages](https://img.shields.io/badge/languages-1-blue.svg)
 
 -----
 
@@ -8,11 +8,11 @@
 
 Ein Add-on, um **einzelne Home‑Assistant‑Elemente gezielt zu exportieren und wieder zu importieren** – ideal zum Migrieren zwischen Instanzen oder für punktuelle Backups (Helfer, Automationen, Skripte, Szenen, Blueprints).
 
-> Aktive App: [Import / Export Helfer im Sammel-Repository](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer). Das frühere Einzelrepository ist archiviert und erhält keine neuen Versionen.
+> Aktive App: [Import / Export Helfer im Sammel-Repository](https://github.com/Q14siX/homeassistant-apps/tree/main/import_export_helfer). Das ursprüngliche Einzelrepository wird wieder gepflegt und erhält ebenfalls Updates für bestehende Installationen.
 
 -----
 
-## 🏷️ Lesbare Dateinamen für Automationen (20261208.174236)
+## 🏷️ Lesbare Dateinamen für Automationen (20261208.174943)
 
 Beim Export einzelner Automationen verwendet das ZIP-Archiv jetzt den **Alias** statt der internen numerischen ID als Dateinamen. Beispiel: Aus `automation_1769000049534.yaml` wird `automation_wohnzimmerlicht_einschalten.yaml`. Das gilt sowohl für YAML-Automationen (`.yaml`) als auch für gespeicherte Automationen (`.json`).
 
@@ -58,7 +58,7 @@ Die Benutzeroberfläche ist vollständig responsiv und passt sich an alle Bildsc
        `https://github.com/Q14siX/homeassistant-apps`
 3.  Das Add-on **„Import / Export Helfer“** auswählen → **Installieren** → **Starten** → **Öffnen**
 
-> Hinweis: Das Repo kann **ein einzelnes Add-on** enthalten. Achte darauf, dass im Repo‑Root eine `repository.json` liegt und das Add-on in einem Unterordner (z. B. `import_export_helfer/`) mit `config.yaml` vorhanden ist.
+> Hinweis: Das aktive Sammelrepository enthält eine `repository.yaml` im Hauptverzeichnis und die App unter `import_export_helfer/`. Das ursprüngliche Einzelrepository besitzt dagegen `repository.json` und den App-Ordner `ha_import_export_helfer/`.
 
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQ14siX%2Fhomeassistant-apps)
 
@@ -83,15 +83,11 @@ In der Repository-Wurzel liegt die bereits vorhandene `repository.yaml`; eine zu
 
 ## 🔄 Update wird im Home-Assistant-App-Store nicht angeboten?
 
-**Wichtig für bestehende Installationen:** Die frühere eigenständige Quelle `https://github.com/Q14siX/ha_import_export_helfer` ist **archiviert** und enthält nur `v20251107.1623`. Neue Versionen wie `20261208.174236` erscheinen ausschließlich in `https://github.com/Q14siX/homeassistant-apps`.
+**Beide Repository-Quellen werden jetzt gepflegt.** Die Version `20261208.174943` liegt sowohl im Sammelrepository `Q14siX/homeassistant-apps` als auch im ursprünglichen Einzelrepository `Q14siX/ha_import_export_helfer`.
 
-Home Assistant bildet die interne App-ID aus **Repository-ID und App-Slug**. Eine Installation aus dem alten Einzelrepository erhält daher **keine Updates** aus dem neuen Sammelrepository, selbst wenn App-Name und Slug identisch sind. Die Umstellung lässt sich nicht durch bloßes Neuladen der Repository-Daten beheben.
+Home Assistant unterscheidet App-Installationen anhand der Repository-ID und des App-Slugs. Bestehende Installationen können deshalb einfach **ihre bisherige Installationsquelle beibehalten**. Nach dem Veröffentlichen des Updates im jeweiligen Repository im Home-Assistant-App-Store die Repository-Daten neu laden. Falls das Update nicht sofort angeboten wird, Supervisor-Protokolle auf Verarbeitungsfehler prüfen.
 
-**Migration auf die dauerhaft gepflegte Quelle:** Vollständige Home-Assistant-Sicherung erstellen, das Sammelrepository `https://github.com/Q14siX/homeassistant-apps` im App-Store hinzufügen, anschließend die alte Installation aus dem Einzelrepository entfernen und die App aus dem Sammelrepository neu installieren. Vor dem Entfernen bestehende App-Einstellungen dokumentieren. Auch bei gleichen Namen bitte die Repository-Herkunft prüfen. Automationen und andere Home-Assistant-Konfigurationsdaten bleiben außerhalb dieser App unter `/config`; vor jeder Migration trotzdem sichern.
-
-**Alternative ohne Neuinstallation:** Das alte Einzelrepository müsste von seinem Eigentümer zunächst entarchiviert und die neue Version dort veröffentlicht werden. Derzeit ist das Repository schreibgeschützt.
-
-**Wenn die App bereits aus `homeassistant-apps` installiert wurde:** App-Store-Daten neu laden. Falls die Version danach nicht erscheint, zunächst Supervisor-Protokolle auf einen Fehler bei der Repository-Verarbeitung prüfen. Auf älteren Home-Assistant-Versionen kann zudem die Update-Entität kurzzeitig einen veralteten Stand anzeigen.
+**Eine Deinstallation oder Migration zwischen den beiden Quellen ist für dieses Update nicht erforderlich.**
 
 ## ⚙️ Konfiguration / Betrieb
 
