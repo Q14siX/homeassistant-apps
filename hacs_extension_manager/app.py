@@ -191,7 +191,7 @@ def install():
 def repair_dashboard_resources():
     """Opt-in repair of missing entries for existing locally installed cards."""
     result = MANAGER.repair_frontend_resources()
-    return jsonify({"ok": result["errors"] == 0, **result})
+    return jsonify({"ok": True, **result})
 
 
 @app.post("/api/restart")
