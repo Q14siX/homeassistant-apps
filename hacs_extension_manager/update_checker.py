@@ -8,7 +8,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from i18n import tr
+from i18n_runtime import EN
 from supervisor import HomeAssistantClient, SupervisorError
+
+AVAILABLE = "Neue Version {latest} ist verfügbar."
+CURRENT = "Die installierte App-Version ist aktuell."
+STORE_WARNING = "Der App-Store konnte nicht vollständig aktualisiert werden."
+VERSION_CHANGED = "Die App-Version hat sich geändert. Der Update-Status wird neu geprüft."
 
 
 def _utc_now() -> datetime:
@@ -74,6 +81,7 @@ class UpdateChecker:
             "checked_at": None,
             "next_check_at": None,
             "error": None,
+            "error_fields": {},
             "message": "Update-Prüfung wurde noch nicht ausgeführt.",
         }
 
@@ -84,6 +92,25 @@ class UpdateChecker:
             return
         if not isinstance(loaded, dict):
             return
+        # Before localization, the cache contained a fully formatted German
+        # sentence. Normalize known forms once, using the stored version number.
+        message = str(loaded.get("message") or "").removesuffix(" " + STORE_WARNING)
+        if message == AVAILABLE.format(latest=loaded.get("latest_version")):
+            loaded["message"] = AVAILABLE
+        elif message == CURRENT:
+            loaded["message"] = CURRENT
+        elif message == "App-Version wurde geändert; Update-Status wird neu geprüft.":
+            loaded["message"] = VERSION_CHANGED
+        error = loaded.get("error")
+        if "error_fields" not in loaded and isinstance(error, str):
+            if error.startswith("Supervisor ist nicht erreichbar: "):
+                loaded["error"] = "Supervisor ist nicht erreichbar: {exc}"
+                loaded["error_fields"] = {"exc": error.partition(": ")[2]}
+            elif error.startswith("Supervisor-Anfrage wurde abgelehnt ("):
+                status, _, detail = error.partition("(")[2].partition("): ")
+                if status.isdecimal():
+                    loaded["error"] = "Supervisor-Anfrage wurde abgelehnt ({status}): {detail}"
+                    loaded["error_fields"] = {"status": status, "detail": detail}
         with self._state_lock:
             for key in self._status:
                 if key in loaded:
@@ -99,7 +126,9 @@ class UpdateChecker:
                         "update_available": False,
                         "checked_at": None,
                         "next_check_at": None,
-                        "message": "App-Version wurde geändert; Update-Status wird neu geprüft.",
+                        "message": VERSION_CHANGED,
+                        "error": None,
+                        "error_fields": {},
                     }
                 )
 
@@ -118,9 +147,25 @@ class UpdateChecker:
         except OSError:
             temp_path.unlink(missing_ok=True)
 
+    def _localized_status(self) -> dict[str, Any]:
+        """Render a snapshot in the caller's language. Never format remote text."""
+        status = dict(self._status)
+        fields = status.pop("error_fields", {})
+        error = status.get("error")
+        if isinstance(error, str) and error in EN:
+            status["error"] = tr(error, **fields)
+        message = status["message"]
+        if message == AVAILABLE:
+            status["message"] = tr(AVAILABLE, latest=status["latest_version"])
+        elif isinstance(message, str) and message in EN:
+            status["message"] = tr(message)
+        if error and message in (AVAILABLE, CURRENT):
+            status["message"] += " " + tr(STORE_WARNING)
+        return status
+
     def public_status(self) -> dict[str, Any]:
         with self._state_lock:
-            return dict(self._status)
+            return self._localized_status()
 
     def _is_stale(self, now: datetime) -> bool:
         checked_at = _parse_iso(self._status.get("checked_at"))
@@ -185,9 +230,10 @@ class UpdateChecker:
             now = _utc_now()
             with self._state_lock:
                 if not force and not self._is_stale(now):
-                    return dict(self._status)
+                    return self._localized_status()
                 self._status["checking"] = True
                 self._status["error"] = None
+                self._status["error_fields"] = {}
                 self._status["message"] = "Neueste App-Version wird geprüft …"
 
             if not self.client.available:
@@ -205,13 +251,13 @@ class UpdateChecker:
                 self._save_cache()
                 return self.public_status()
 
-            reload_warning: str | None = None
+            reload_warning: SupervisorError | None = None
             try:
                 self.client.reload_store()
             except SupervisorError as exc:
                 # The cached Supervisor app data may still be usable even when
                 # refreshing the store temporarily fails.
-                reload_warning = str(exc)
+                reload_warning = exc
 
             try:
                 info = self.client.get_self_info()
@@ -220,14 +266,6 @@ class UpdateChecker:
                 update_available = bool(info.get("update_available"))
                 if not update_available and _version_key(latest) > _version_key(installed):
                     update_available = True
-
-                message = (
-                    f"Neue Version {latest} ist verfügbar."
-                    if update_available
-                    else "Die installierte App-Version ist aktuell."
-                )
-                if reload_warning:
-                    message += " Der App-Store konnte nicht vollständig aktualisiert werden."
 
                 with self._state_lock:
                     self._status.update(
@@ -242,8 +280,9 @@ class UpdateChecker:
                             "repository": str(info.get("repository") or ""),
                             "checked_at": _iso(now),
                             "next_check_at": _iso(now + self.interval),
-                            "error": reload_warning,
-                            "message": message,
+                            "error": reload_warning.template if reload_warning else None,
+                            "error_fields": reload_warning.fields if reload_warning else {},
+                            "message": AVAILABLE if update_available else CURRENT,
                         }
                     )
             except SupervisorError as exc:
@@ -254,7 +293,8 @@ class UpdateChecker:
                             "available": False,
                             "checked_at": _iso(now),
                             "next_check_at": _iso(now + self.interval),
-                            "error": str(exc),
+                            "error": exc.template,
+                            "error_fields": exc.fields,
                             "message": "Update-Status konnte nicht ermittelt werden.",
                         }
                     )

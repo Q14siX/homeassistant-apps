@@ -1,16 +1,16 @@
 configuration:
   max_upload_mb:
-    name: Maximum upload size
-    description: Maximum size of an uploaded ZIP file in megabytes.
+    name: Maximum size per ZIP file
+    description: Size limit in megabytes. For multiple uploads, the limit applies to each file individually.
   create_safety_backup:
-    name: Create safety backup
-    description: Back up before deleting. Replacements always include a backup.
+    name: Back up before deleting
+    description: Create an internal ZIP backup before deletion. The app always backs up the previous version before replacing it.
   prefer_hacs_uninstall:
-    name: Prefer HACS uninstall
-    description: Use legacy HACS for removals. Marketplace extensions always use the Marketplace API.
+    name: Uninstall through HACS
+    description: Use legacy HACS to remove its extensions. The Marketplace always manages its own extensions.
   automatic_update_check:
-    name: Check for updates automatically
-    description: Check for a newer app version through the Home Assistant Supervisor at startup and periodically.
+    name: Check for app updates automatically
+    description: Ask Home Assistant Supervisor for a newer app version at startup and periodically afterwards.
   update_check_interval_hours:
     name: App update check interval
     description: Number of hours between automatic version checks.

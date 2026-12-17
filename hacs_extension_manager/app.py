@@ -10,11 +10,16 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, g, jsonify, render_template, request, send_file
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
-from activation import BRIDGE, RestartQueue, activate, bridge_status, install_bridge, outcome
+from activation import (
+    BRIDGE, RestartQueue, activate, add_missing_bridge_icon, bridge_status,
+    install_bridge, outcome, refresh_bridge_icon,
+)
+from i18n import language, tr
+from i18n_ui import EN as UI_EN
 from manager import APP_VERSION, ManagerError
 from resource_manager import ExtensionManager
 from supervisor import HomeAssistantClient, SupervisorError
@@ -70,17 +75,41 @@ app.config.update(
 # One Gunicorn worker. Serialize file changes, activation and the explicit restart.
 OPERATIONS = threading.RLock()
 PENDING = RestartQueue(DATA_ROOT / "restart_queue.json")
+if add_missing_bridge_icon(MANAGER.config_root):
+    # Avoid delaying app startup when Core is still starting or offline.
+    threading.Thread(target=refresh_bridge_icon, args=(HA_CLIENT,), daemon=True).start()
+
+
+def sync_restart():
+    PENDING.sync_core(HA_CLIENT, MANAGER.config_root)
+    bridge = bridge_status(HA_CLIENT, MANAGER.config_root)
+    PENDING.observe(bridge)
+    return bridge
 
 
 def runtime():
-    bridge = bridge_status(HA_CLIENT, MANAGER.config_root)
-    PENDING.observe(bridge)
+    bridge = sync_restart()
     marketplace = MANAGER.hacs_status.get("pending_restart", 0)
     return {
         "bridge": {k: v for k, v in bridge.items() if k != "run_id"},
-        "pending": dict(PENDING.entries),
+        "pending": PENDING.public_entries(),
         "restart_required": bool(PENDING.entries or marketplace),
     }
+
+
+@app.before_request
+def choose_language():
+    requested = request.args.get("lang")
+    if requested not in ("de", "en"):
+        requested = request.accept_languages.best_match(("de", "en"), default="de")
+    g.language_token = language.set(requested)
+
+
+@app.teardown_request
+def restore_language(_exc):
+    token = g.pop("language_token", None)
+    if token is not None:
+        language.reset(token)
 
 
 @app.before_request
@@ -88,7 +117,7 @@ def csrf_protection():
     if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.path.startswith("/api/"):
         supplied = request.headers.get("X-CSRF-Token", "")
         if not secrets.compare_digest(supplied, CSRF_TOKEN):
-            return jsonify({"ok": False, "error": "Ungültige oder abgelaufene Sitzung."}), 403
+            return jsonify({"ok": False, "error": tr("Ungültige oder abgelaufene Sitzung.")}), 403
     return None
 
 
@@ -109,7 +138,8 @@ def security_headers(response):
 @app.get("/")
 def index():
     return render_template("index.html", version=APP_VERSION, csrf_token=CSRF_TOKEN,
-                           max_mb=OPTIONS["max_upload_mb"])
+                           max_mb=OPTIONS["max_upload_mb"], lang=language.get(), tr=tr,
+                           messages=UI_EN if language.get() == "en" else {})
 
 
 @app.get("/health")
@@ -159,6 +189,7 @@ def extensions():
 @app.post("/api/bridge/install")
 def setup_bridge():
     with OPERATIONS:
+        sync_restart()
         install_bridge(HA_CLIENT, MANAGER.config_root)
         result = outcome("bridge")
         PENDING.record(f"custom_components/{BRIDGE}", "HACS Manager Bridge", result)
@@ -169,7 +200,7 @@ def setup_bridge():
 def download_backup(filename: str):
     target = MANAGER.safety_root / filename
     if not filename.endswith(".zip") or target.is_symlink() or not target.is_file():
-        raise ManagerError("Sicherheitskopie nicht gefunden.")
+        raise ManagerError(tr("Sicherheitskopie nicht gefunden."))
     return send_file(target, as_attachment=True, download_name=filename, mimetype="application/zip")
 
 
@@ -190,13 +221,12 @@ def archive(extension_id: str):
 @app.post("/api/extensions/<extension_id>/delete")
 def delete(extension_id: str):
     with OPERATIONS:
-        PENDING.observe(bridge_status(HA_CLIENT, MANAGER.config_root))
+        sync_restart()
         item = MANAGER.get_extension(extension_id)
         if item.category == "integration" and item.source == "filesystem" and HA_CLIENT.available:
             entries = HA_CLIENT.websocket_command({"type": "config_entries/get", "domain": item.domain})
             if not isinstance(entries, list) or entries:
-                raise ManagerError("Löschen abgebrochen. Prüfen Sie unter Geräte & Dienste, "
-                                   "ob die Integration noch eingerichtet ist.")
+                raise ManagerError(tr("Löschen abgebrochen. Prüfen Sie unter Geräte & Dienste, ob die Integration noch eingerichtet ist."))
         result = MANAGER.delete_extension(item)
         if result["method"] == "marketplace":
             # Core already refreshed discovery and reports any pending restart.
@@ -221,15 +251,15 @@ def delete(extension_id: str):
 def install():
     upload = request.files.get("file")
     if upload is None or not upload.filename:
-        raise ManagerError("Es wurde keine ZIP-Datei ausgewählt.")
+        raise ManagerError(tr("Es wurde keine ZIP-Datei ausgewählt."))
     filename = secure_filename(upload.filename)
     if not filename.lower().endswith(".zip"):
-        raise ManagerError("Es sind ausschließlich ZIP-Dateien zulässig.")
+        raise ManagerError(tr("Es sind ausschließlich ZIP-Dateien zulässig."))
     with tempfile.TemporaryDirectory(dir=MANAGER.upload_root) as tmp:
         temp_path = Path(tmp) / "upload.zip"
         upload.save(temp_path)
         with OPERATIONS:
-            PENDING.observe(bridge_status(HA_CLIENT, MANAGER.config_root))
+            sync_restart()
             had_www = (MANAGER.config_root / "www").is_dir() and not any(
                 entry["reason"] == "www" for entry in PENDING.entries.values()
             )
@@ -248,12 +278,28 @@ def repair_dashboard_resources():
     return jsonify({"ok": True, **result})
 
 
+@app.get("/api/restart/status")
+def restart_status():
+    """Check pending changes without walking the extension directories."""
+    with OPERATIONS:
+        if PENDING.entries:
+            sync_restart()
+        market_pending = None
+        if request.args.get("marketplace") == "1":
+            try:
+                _, repos = HA_CLIENT.list_extension_repositories()
+                market_pending = sum(r.get("status") == "pending-restart" for r in repos)
+            except SupervisorError:
+                pass  # Unknown is distinct from an empty list.
+        return jsonify({"ok": True, "pending": PENDING.public_entries(), "market_pending": market_pending})
+
+
 @app.post("/api/restart")
 def restart():
     with OPERATIONS:
         result = HA_CLIENT.restart_core()
         PENDING.clear()
-    return jsonify({"ok": True, "message": "Home Assistant wird neu gestartet.", "result": result})
+    return jsonify({"ok": True, "message": tr("Home Assistant wird neu gestartet."), "result": result})
 
 
 @app.post("/api/restart/acknowledge")
@@ -275,26 +321,25 @@ def too_large(_exc):
     return jsonify(
         {
             "ok": False,
-            "error": f"Die Datei ist größer als {OPTIONS['max_upload_mb']} MB.",
+            "error": tr("Die Datei ist größer als {limit} MB.", limit=OPTIONS["max_upload_mb"]),
         }
     ), 413
 
 
 @app.errorhandler(zipfile.BadZipFile)
 def invalid_archive(exc):
-    return jsonify({"ok": False, "error": "Die ZIP-Datei ist beschädigt oder unvollständig."}), 400
+    return jsonify({"ok": False, "error": tr("Die ZIP-Datei ist beschädigt oder unvollständig.")}), 400
 
 
 @app.errorhandler(OSError)
 def filesystem_error(exc):
     app.logger.exception("Dateioperation fehlgeschlagen")
-    return jsonify({"ok": False, "error": "Dateioperation fehlgeschlagen. Prüfen Sie "
-                    "Speicherplatz, Berechtigungen und das App-Protokoll."}), 500
+    return jsonify({"ok": False, "error": tr("Dateioperation fehlgeschlagen. Prüfen Sie Speicherplatz, Berechtigungen und das App-Protokoll.")}), 500
 
 
 @app.errorhandler(Exception)
 def unexpected_error(exc):
     if isinstance(exc, HTTPException):
-        return jsonify({"ok": False, "error": exc.description}), exc.code
+        return jsonify({"ok": False, "error": tr("Anfrage fehlgeschlagen (HTTP {code}).", code=exc.code)}), exc.code
     app.logger.exception("Unbehandelter Fehler")
-    return jsonify({"ok": False, "error": "Interner Fehler. Details stehen im App-Protokoll."}), 500
+    return jsonify({"ok": False, "error": tr("Interner Fehler. Details stehen im App-Protokoll.")}), 500

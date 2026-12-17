@@ -1,17 +1,19 @@
 <!doctype html>
-<html lang="de">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>HACS Erweiterungsmanager</title>
+  <title>{{ tr('HACS Erweiterungsmanager') }}</title>
   <link rel="icon" href="static/icon.png?v={{ version }}">
   <link rel="stylesheet" href="static/app.css?v={{ version }}">
+  <script type="application/json" id="translations">{{ messages | tojson }}</script>
   <script src="static/app.js?v={{ version }}" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m0-9H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
     <symbol id="i-tools" viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M4.6 9a8 8 0 0 1 14.8 0M19.4 15a8 8 0 0 1-14.8 0"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 2v2h2v2H9v2h2v2H9v2"/><rect x="8" y="13" width="4" height="5" rx="1"/></symbol>
@@ -37,14 +39,20 @@
   <svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
   {%- endmacro %}
   {% macro close() -%}
-  <button class="plain square" type="button" aria-label="Schließen" data-close>{{ icon("close") }}</button>
+  <button class="plain square" type="button" aria-label="{{ tr('Schließen') }}" data-close>{{ icon("close") }}</button>
   {%- endmacro %}
   <header class="top">
     <div class="shell line">
       <img alt="" src="static/icon.png?v={{ version }}" width="36" height="36">
       <strong class="brand">HACS Manager</strong>
-      <span class="connection push" id="connection"><i></i><span>Verbindung prüfen …</span></span>
-      <button id="manage" class="secondary" aria-label="Verwaltung">{{ icon("tools") }}<span>Verwaltung</span></button>
+      <span class="connection push" id="connection"><i></i><span>{{ tr('Verbindung prüfen …') }}</span></span>
+      <label class="select locale">
+        <select id="language" aria-label="{{ tr('Sprache') }}">
+          <option value="de" lang="de" {% if lang == 'de' %}selected{% endif %}>Deutsch</option>
+          <option value="en" lang="en" {% if lang == 'en' %}selected{% endif %}>English</option>
+        </select>{{ icon("down") }}
+      </label>
+      <button id="manage" class="secondary" aria-label="{{ tr('Verwaltung') }}">{{ icon("tools") }}<span>{{ tr('Verwaltung') }}</span></button>
     </div>
   </header>
   <main class="shell">
@@ -52,73 +60,77 @@
       <span></span><button class="link" id="updateDetails">Details</button>
     </div>
     <div id="pending" class="banner warn" hidden>
-      {{ icon("refresh") }}<span></span><button class="link" id="review">Ansehen</button>
+      {{ icon("refresh") }}<span></span><button class="link" id="review">{{ tr('Ansehen') }}</button>
     </div>
-    <section class="drop" id="drop" aria-labelledby="uploadTitle">
-      <div class="file-icon">{{ icon("file") }}</div>
-      <div>
-        <h2 id="uploadTitle">ZIP-Datei hier ablegen</h2>
-        <p>Der Typ wird automatisch erkannt. Vorhandene Versionen werden gesichert und ersetzt.</p>
-      </div>
-      <input type="file" id="zipFile" accept=".zip,application/zip" data-limit="{{ max_mb }}" hidden>
-      <button id="upload" class="primary">{{ icon("upload") }} ZIP installieren</button>
+    <input type="file" id="zipFile" accept=".zip,application/zip" data-limit="{{ max_mb }}" multiple hidden>
+    <button class="drop" id="drop" type="button" aria-describedby="uploadText">
+      <span class="file-icon">{{ icon("file") }}</span>
+      <span class="drop-copy">
+        <span id="uploadTitle">{{ tr('ZIP-Dateien hier ablegen') }}</span>
+        <span id="uploadText">{{ tr('Mehrere ZIPs gleichzeitig auswählen. Vorhandene Versionen werden gesichert und ersetzt.') }}</span>
+      </span>
+      <span id="upload" class="primary">{{ icon("upload") }} {{ tr('ZIP installieren') }}</span>
+    </button>
+    <section id="batch" aria-live="polite" class="panel" hidden>
+      <div class="line"><strong id="batchTitle"></strong><button class="plain square push" id="dismissBatch" aria-label="{{ tr('Meldung schließen') }}">{{ icon("close") }}</button></div>
+      <ul></ul>
     </section>
     <section id="result" class="banner" role="status" hidden>
-      <div><strong></strong><p></p><button class="link" id="backup" hidden>Sicherheitskopie herunterladen</button></div>
-      <button class="plain square push" id="dismiss" aria-label="Meldung schließen">{{ icon("close") }}</button>
+      <div><strong></strong><p></p><button class="link" id="backup" hidden>{{ tr('Sicherheitskopie herunterladen') }}</button></div>
+      <button class="plain square push" id="dismiss" aria-label="{{ tr('Meldung schließen') }}">{{ icon("close") }}</button>
     </section>
     <section aria-labelledby="tableTitle">
       <div class="line heading">
-        <h1 id="tableTitle">Erweiterungen</h1>
+        <h1 id="tableTitle">{{ tr('Erweiterungen') }}</h1>
         <span id="count" aria-live="polite">–</span>
-        <button id="refresh" class="plain square" aria-label="Liste aktualisieren" title="Liste aktualisieren">{{ icon("refresh") }}</button>
+        <button id="refresh" class="plain square" aria-label="{{ tr('Liste aktualisieren') }}" title="{{ tr('Liste aktualisieren') }}">{{ icon("refresh") }}</button>
       </div>
       <div class="panel">
         <div class="toolbar">
-          <div class="segments" role="group" aria-label="Installationsquelle">
-            <button data-source="all" aria-pressed="true">Alle</button>
+          <div class="segments" role="group" aria-label="{{ tr('Installationsquelle') }}">
+            <button data-source="all" aria-pressed="true">{{ tr('Alle') }}</button>
             <button data-source="remote" aria-pressed="false">Marketplace</button>
-            <button data-source="local" aria-pressed="false">Lokal</button>
+            <button data-source="local" aria-pressed="false">{{ tr('Lokal') }}</button>
           </div>
           <label class="search">
             {{ icon("search") }}
-            <input id="search" type="search" aria-label="Erweiterungen durchsuchen" placeholder="Erweiterung suchen …" autocomplete="off">
+            <input id="search" type="search" aria-label="{{ tr('Erweiterungen durchsuchen') }}" placeholder="{{ tr('Erweiterung suchen …') }}" autocomplete="off">
           </label>
           <label class="select">
-            <select id="categoryFilter" aria-label="Kategorie filtern">
-              <option value="">Alle Kategorien</option>
+            <select id="categoryFilter" aria-label="{{ tr('Kategorie filtern') }}">
+              <option value="">{{ tr('Alle Kategorien') }}</option>
             </select>{{ icon("down") }}
           </label>
           <label class="select compactOnly">
-            <select id="sortMobile" aria-label="Sortierung"></select>{{ icon("down") }}
+            <select id="sortMobile" aria-label="{{ tr('Sortierung') }}"></select>{{ icon("down") }}
           </label>
         </div>
-        <table aria-label="Installierte Erweiterungen">
+        <table aria-label="{{ tr('Installierte Erweiterungen') }}">
           <thead><tr id="columns"></tr></thead>
           <tbody id="rows"></tbody>
         </table>
-        <div class="empty" id="empty" role="status">Erweiterungen werden eingelesen …</div>
+        <div class="empty" id="empty" role="status">{{ tr('Erweiterungen werden eingelesen …') }}</div>
       </div>
     </section>
-    <footer class="line"><span>HACS Erweiterungsmanager · {{ version }}</span><button class="link push" id="bridgeLink">HACS Manager Bridge</button></footer>
+    <footer class="line"><span>{{ tr('HACS Erweiterungsmanager') }} · {{ version }}</span><button class="link push" id="bridgeLink">HACS Manager Bridge</button></footer>
   </main>
-  <div id="menu" class="menu" role="group" aria-label="Erweiterungsaktionen" hidden>
+  <div id="menu" class="menu" role="group" aria-label="{{ tr('Erweiterungsaktionen') }}" hidden>
     <button data-action="details">{{ icon("info") }} Details</button>
-    <button data-action="save">{{ icon("save") }} Sichern</button>
-    <button data-action="both">{{ icon("file") }} Sichern &amp; löschen</button>
-    <button data-action="delete">{{ icon("delete") }} Löschen</button>
+    <button data-action="save">{{ icon("save") }} {{ tr('Sichern') }}</button>
+    <button data-action="both">{{ icon("file") }} {{ tr('Sichern & löschen') }}</button>
+    <button data-action="delete">{{ icon("delete") }} {{ tr('Löschen') }}</button>
   </div>
   <dialog id="admin" aria-labelledby="adminTitle">
-    <div class="line"><h2 id="adminTitle">Verwaltung</h2>{{ close() }}</div>
+    <div class="line"><h2 id="adminTitle">{{ tr('Verwaltung') }}</h2>{{ close() }}</div>
     <section><h3>HACS Manager Bridge</h3><p id="bridgeText"></p>
-      <button id="installBridge" class="secondary" hidden>Bridge installieren</button>
+      <button id="installBridge" class="secondary" hidden>{{ tr('Bridge installieren') }}</button>
     </section>
-    <section><h3>Erweiterungsquellen</h3><p id="sourceMessage"></p></section>
-    <section><h3>Dashboard-Ressourcen</h3><p>Fehlende Einträge für lokale Karten mit hacs.json ergänzen.</p>
-      <button id="repair" class="secondary">Ressourcen reparieren</button>
+    <section><h3>{{ tr('Erweiterungsquellen') }}</h3><p id="sourceMessage"></p></section>
+    <section><h3>{{ tr('Dashboard-Ressourcen') }}</h3><p>{{ tr('Fehlende Einträge für lokale Karten mit hacs.json ergänzen.') }}</p>
+      <button id="repair" class="secondary">{{ tr('Ressourcen reparieren') }}</button>
     </section>
-    <section><h3>App-Version {{ version }}</h3><p id="updateText">Versionsprüfung läuft …</p>
-      <button id="check" class="secondary">Auf Updates prüfen</button>
+    <section><h3>{{ tr('App-Version') }} {{ version }}</h3><p id="updateText">{{ tr('Versionsprüfung läuft …') }}</p>
+      <button id="check" class="secondary">{{ tr('Auf Updates prüfen') }}</button>
     </section>
   </dialog>
   <dialog id="details" aria-labelledby="detailTitle">
@@ -127,16 +139,15 @@
   <dialog id="confirm" aria-labelledby="confirmTitle">
     <form method="dialog">
       <h2 id="confirmTitle"></h2><p id="confirmText"></p>
-      <div class="actions"><button value="cancel" class="secondary" autofocus>Abbrechen</button><button id="confirmAction" value="yes" class="danger">Löschen</button></div>
+      <div class="actions"><button value="cancel" class="secondary" autofocus>{{ tr('Abbrechen') }}</button><button id="confirmAction" value="yes" class="danger">{{ tr('Löschen') }}</button></div>
     </form>
   </dialog>
   <dialog id="restart" aria-labelledby="restartTitle">
-    <div class="line"><h2 id="restartTitle">Neustart erforderlich</h2>{{ close() }}</div>
+    <div class="line"><h2 id="restartTitle">{{ tr('Neustart erforderlich') }}</h2>{{ close() }}</div>
     <ul></ul>
-    <p>Ein Neustart von Home Assistant Core übernimmt die Änderungen und unterbricht laufende Automatisierungen.</p>
-    <button id="acknowledge" class="link" hidden>Bereits extern neu gestartet</button>
-    <div class="actions"><button class="secondary" data-close>Später</button><button id="restartNow" class="primary">Jetzt neu starten</button></div>
+    <p>{{ tr('Ein Neustart von Home Assistant Core übernimmt die Änderungen und unterbricht laufende Automatisierungen.') }}</p>
+    <div class="actions"><button class="secondary" data-close>{{ tr('Später') }}</button><button id="restartNow" class="primary">{{ tr('Jetzt neu starten') }}</button></div>
   </dialog>
-  <dialog id="busy" aria-label="Vorgang läuft"><div class="line" role="status"><i class="spinner"></i><span></span></div></dialog>
+  <dialog id="busy" aria-label="{{ tr('Vorgang läuft') }}"><div class="line" role="status"><i class="spinner"></i><span></span></div></dialog>
 </body>
 </html>

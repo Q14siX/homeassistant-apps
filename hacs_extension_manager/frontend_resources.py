@@ -8,7 +8,9 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import parse_qs, urlsplit
+
+from i18n import tr
 
 
 class DashboardResourceError(RuntimeError):
@@ -22,9 +24,9 @@ def _hacs_metadata(directory: Path) -> dict[str, Any]:
     try:
         result = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeError) as exc:
-        raise DashboardResourceError("Ungültige hacs.json im Dashboard-Paket.") from exc
+        raise DashboardResourceError(tr("Ungültige hacs.json im Dashboard-Paket.")) from exc
     if not isinstance(result, dict):
-        raise DashboardResourceError("hacs.json muss ein JSON-Objekt enthalten.")
+        raise DashboardResourceError(tr("hacs.json muss ein JSON-Objekt enthalten."))
     return result
 
 
@@ -33,16 +35,16 @@ def entry_file(destination: Path) -> Path:
     supported = {".js", ".mjs", ".css"}
     if destination.is_file():
         if destination.suffix.lower() not in supported:
-            raise DashboardResourceError("Die Erweiterung ist kein JavaScript/CSS-Modul.")
+            raise DashboardResourceError(tr("Die Erweiterung ist kein JavaScript/CSS-Modul."))
         return destination
     meta = _hacs_metadata(destination)
     filename = meta.get("filename")
     if filename is not None:
         if not isinstance(filename, str) or not filename.strip():
-            raise DashboardResourceError("Ungültiger 'filename' in hacs.json.")
+            raise DashboardResourceError(tr("Ungültiger 'filename' in hacs.json."))
         path = PurePosixPath(filename.replace("\\", "/"))
         if path.is_absolute() or ".." in path.parts or path.suffix.lower() not in supported:
-            raise DashboardResourceError("Unsicherer Ressourcen-Dateiname in hacs.json.")
+            raise DashboardResourceError(tr("Unsicherer Ressourcen-Dateiname in hacs.json."))
         relative = Path(*path.parts)
         bases = (destination, destination / "dist")
         if meta.get("content_in_root") is False:
@@ -52,7 +54,7 @@ def entry_file(destination: Path) -> Path:
             if entry.is_file() and entry.resolve().is_relative_to(destination.resolve()):
                 return entry
         raise DashboardResourceError(
-            f"Die in hacs.json definierte Ressource '{filename}' fehlt im Paket."
+            tr("Die in hacs.json definierte Ressource '{filename}' fehlt im Paket.", filename=filename)
         )
     candidates = sorted(
         p for base in (destination, destination / "dist") if base.is_dir()
@@ -65,11 +67,13 @@ def entry_file(destination: Path) -> Path:
         return candidates[0]
     if not candidates:
         raise DashboardResourceError(
-            "Kein JavaScript/CSS in Hauptverzeichnis oder dist/ gefunden."
+            tr("Kein JavaScript/CSS in Hauptverzeichnis oder dist/ gefunden.")
         )
     raise DashboardResourceError(
-        "Mehrere mögliche Dashboard-Ressourcen gefunden. "
-        "Bitte den Einstiegspunkt in hacs.json als 'filename' angeben."
+        tr(
+            "Mehrere mögliche Dashboard-Ressourcen gefunden. "
+            "Bitte den Einstiegspunkt in hacs.json als 'filename' angeben."
+        )
     )
 
 
@@ -78,14 +82,14 @@ def resource_spec(destination: Path, config_root: Path) -> tuple[str, str, str]:
     try:
         relative = destination.resolve().relative_to(community)
     except ValueError as exc:
-        raise DashboardResourceError("Erweiterung liegt nicht unter www/community.") from exc
+        raise DashboardResourceError(tr("Erweiterung liegt nicht unter www/community.")) from exc
     if len(relative.parts) != 1:
-        raise DashboardResourceError("Erweiterung benötigt einen eigenen Unterordner.")
+        raise DashboardResourceError(tr("Erweiterung benötigt einen eigenen Unterordner."))
     entry = entry_file(destination)
     try:
         relative_entry = entry.resolve().relative_to((config_root / "www").resolve())
     except ValueError as exc:
-        raise DashboardResourceError("Ressourcendatei liegt außerhalb von www.") from exc
+        raise DashboardResourceError(tr("Ressourcendatei liegt außerhalb von www.")) from exc
     resource_type = "css" if entry.suffix.lower() == ".css" else "module"
     cache_key = hashlib.sha256(entry.read_bytes()).hexdigest()[:14]
     return f"/local/{relative_entry.as_posix()}?v={cache_key}&managed_by=hacs_extension_manager", resource_type, relative.parts[0]
@@ -96,14 +100,14 @@ def _resources(client: Any) -> list[dict[str, Any]]:
     if isinstance(result, dict):
         result = result.get("resources")
     if not isinstance(result, list):
-        raise DashboardResourceError("Ungültige Dashboard-Ressourcenliste von Home Assistant.")
+        raise DashboardResourceError(tr("Ungültige Dashboard-Ressourcenliste von Home Assistant."))
     return [item for item in result if isinstance(item, dict)]
 
 
 def _id(item: dict[str, Any]) -> str:
     value = item.get("id")
     if not isinstance(value, (str, int)) or not str(value).strip():
-        raise DashboardResourceError("Dashboard-Ressource ohne gültige ID.")
+        raise DashboardResourceError(tr("Dashboard-Ressource ohne gültige ID."))
     return str(value)
 
 
@@ -134,12 +138,14 @@ def _check_mode(client: Any) -> None:
         if any(marker in str(exc).lower() for marker in ("unknown_command", "unknown command")):
             return
         raise DashboardResourceError(
-            "Lovelace konnte nicht abgefragt werden: " + str(exc)
+            tr("Lovelace konnte nicht abgefragt werden: {exc}", exc=exc)
         ) from exc
     if isinstance(info, dict) and info.get("resource_mode") == "yaml":
         raise DashboardResourceError(
-            "Dashboard-Ressourcen werden durch YAML verwaltet "
-            "(lovelace: resource_mode: yaml). Die API darf sie nicht verändern."
+            tr(
+                "Dashboard-Ressourcen werden durch YAML verwaltet "
+                "(lovelace: resource_mode: yaml). Die API darf sie nicht verändern."
+            )
         )
 
 
@@ -153,7 +159,7 @@ def register_dashboard_resource(
     matches = [r for r in _resources(client) if _match(r, folder, filename)]
     if len(matches) > 1:
         raise DashboardResourceError(
-            f"Mehrere Ressourcen für '{filename}' vorhanden. Bitte Duplikate bereinigen."
+            tr("Mehrere Ressourcen für '{filename}' vorhanden. Bitte Duplikate bereinigen.", filename=filename)
         )
     previous_url = previous_type = ""
     resource_id = None
@@ -174,7 +180,7 @@ def register_dashboard_resource(
             client.update_dashboard_resource(resource_id, url, resource_type)
         except Exception as exc:
             raise DashboardResourceError(
-                "Home Assistant konnte die Ressource nicht aktualisieren: " + str(exc)
+                tr("Home Assistant konnte die Ressource nicht aktualisieren: {exc}", exc=exc)
             ) from exc
     else:
         status = "created"
@@ -184,13 +190,15 @@ def register_dashboard_resource(
                 resource_id = str(result["id"])
         except Exception as exc:
             raise DashboardResourceError(
-                "Home Assistant konnte die Ressource nicht anlegen "
-                "(möglicherweise YAML-Modus oder nicht unterstützte API): " + str(exc)
+                tr(
+                    "Home Assistant konnte die Ressource nicht anlegen "
+                    "(möglicherweise YAML-Modus oder nicht unterstützte API): {exc}", exc=exc
+                )
             ) from exc
     try:
         current = [r for r in _resources(client) if r.get("url") == url]
         if len(current) != 1 or _type(current[0]) != resource_type:
-            raise DashboardResourceError("Home Assistant hat die neue Ressource nicht bestätigt.")
+            raise DashboardResourceError(tr("Home Assistant hat die neue Ressource nicht bestätigt."))
     except Exception as exc:
         try:
             if status == "updated":
@@ -204,8 +212,10 @@ def register_dashboard_resource(
                     client.delete_dashboard_resource(resource_id)
         except Exception:
             raise DashboardResourceError(
-                "Registrierung und Rücknahme konnten nicht bestätigt werden. "
-                "Bitte die Dashboard-Ressourcen überprüfen."
+                tr(
+                    "Registrierung und Rücknahme konnten nicht bestätigt werden. "
+                    "Bitte die Dashboard-Ressourcen überprüfen."
+                )
             ) from exc
         raise
     return {"status": status, "url": url}
@@ -219,9 +229,9 @@ def unregister_dashboard_resources(
     try:
         relative = destination.resolve().relative_to(community)
     except ValueError as exc:
-        raise DashboardResourceError("Ungültiges Frontend-Erweiterungsziel.") from exc
+        raise DashboardResourceError(tr("Ungültiges Frontend-Erweiterungsziel.")) from exc
     if len(relative.parts) != 1:
-        raise DashboardResourceError("Nur vollständige Dashboard-Plugins können gelöscht werden.")
+        raise DashboardResourceError(tr("Nur vollständige Dashboard-Plugins können gelöscht werden."))
     prefix = f"/local/community/{relative.parts[0]}/"
     records = [
         {"id": _id(item), "url": str(item["url"]), "type": _type(item)}
@@ -242,6 +252,6 @@ def unregister_dashboard_resources(
             except Exception:
                 pass
         raise DashboardResourceError(
-            "Die Ressource konnte nicht entfernt werden; Dateien bleiben erhalten: " + str(exc)
+            tr("Die Ressource konnte nicht entfernt werden; Dateien bleiben erhalten: {exc}", exc=exc)
         ) from exc
     return records

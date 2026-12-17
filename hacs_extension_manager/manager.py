@@ -17,9 +17,10 @@ from itertools import chain
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+from i18n import tr
 from supervisor import HomeAssistantClient, SupervisorError
 
-APP_VERSION = "20261217.102021"
+APP_VERSION = "20261217.104000"
 ARCHIVE_FORMAT = "hacs-extension-manager/v1"
 METADATA_NAME = "hacs-extension-manager.json"
 IGNORED_NAMES = {".DS_Store", "Thumbs.db"}
@@ -72,7 +73,7 @@ class Extension:
 
     def public(self) -> dict[str, Any]:
         data = asdict(self)
-        data["category_label"] = CATEGORY_LABELS.get(self.category, self.category)
+        data["category_label"] = tr(CATEGORY_LABELS.get(self.category, self.category))
         return data
 
 
@@ -110,12 +111,23 @@ class ExtensionManager:
         for path in (self.archive_root, self.safety_root, self.upload_root):
             path.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
-        self.hacs_status: dict[str, Any] = {
+        self._hacs_status: dict[str, Any] = {
             "available": False,
             "source": "filesystem",
-            "message": "Noch nicht geprüft",
             "pending_restart": 0,
         }
+
+    @property
+    def hacs_status(self) -> dict[str, Any]:
+        """Localize the shared scan status for the current request."""
+        status = self._hacs_status.copy()
+        if "error_template" in status:
+            message = tr(status.pop("error_template"), **status.pop("error_fields"))
+        elif status["available"]:
+            message = tr("Marketplace verbunden") if status["source"] == "marketplace" else tr("HACS verbunden")
+        else:
+            message = tr("Noch nicht geprüft")
+        return {**status, "message": message}
 
     # ---------- IDs and paths ----------
     @staticmethod
@@ -128,7 +140,7 @@ class ExtensionManager:
         try:
             candidate.relative_to(self.config_root)
         except ValueError as exc:
-            raise ManagerError("Pfad liegt außerhalb der Home-Assistant-Konfiguration.") from exc
+            raise ManagerError(tr("Pfad liegt außerhalb der Home-Assistant-Konfiguration.")) from exc
         return candidate
 
     # ---------- Scanning ----------
@@ -148,18 +160,18 @@ class ExtensionManager:
         try:
             source, repositories = self.ha_client.list_extension_repositories()
         except SupervisorError as exc:
-            self.hacs_status = {
+            self._hacs_status = {
                 "available": False,
                 "source": "filesystem",
-                "message": str(exc),
+                "error_template": exc.template,
+                "error_fields": exc.fields,
                 "pending_restart": 0,
             }
             return
 
-        self.hacs_status = {
+        self._hacs_status = {
             "available": True,
             "source": source,
-            "message": "Marketplace verbunden" if source == "marketplace" else "HACS verbunden",
             "pending_restart": sum(repo.get("status") == "pending-restart" for repo in repositories),
         }
         # The catalog can supply metadata only for an existing, independently
@@ -310,7 +322,7 @@ class ExtensionManager:
         for item in self.scan():
             if item.id == extension_id:
                 return item
-        raise ManagerError("Die Erweiterung oder ihre Quelle hat sich geändert. Bitte Liste aktualisieren.")
+        raise ManagerError(tr("Die Erweiterung oder ihre Quelle hat sich geändert. Bitte Liste aktualisieren."))
 
     # ---------- Archive ----------
     def create_archive(self, extension: Extension, target_dir: Path | None = None) -> Path:
@@ -320,12 +332,12 @@ class ExtensionManager:
     def _write_archive(self, extension: Extension, target_dir: Path) -> Path:
         source = Path(extension.path)
         if not source.exists():
-            raise ManagerError("Die zu sichernde Erweiterung existiert nicht mehr.")
+            raise ManagerError(tr("Die zu sichernde Erweiterung existiert nicht mehr."))
         if source.resolve() != source or not source.is_relative_to(self.config_root):
-            raise ManagerError("Das Sicherungsziel ist kein lokaler Erweiterungspfad.")
+            raise ManagerError(tr("Das Sicherungsziel ist kein lokaler Erweiterungspfad."))
         if any(p.is_symlink() or not (p.is_dir() or p.is_file())
                for p in chain((source,), source.rglob("*"))):
-            raise ManagerError("Die Erweiterung enthält Links oder nicht unterstützte Dateien.")
+            raise ManagerError(tr("Die Erweiterung enthält Links oder nicht unterstützte Dateien."))
         target_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().astimezone()
         safe_name = self._slug(extension.domain or extension.name or source.stem)[:100]
@@ -369,10 +381,10 @@ class ExtensionManager:
     def delete_extension(self, extension: Extension) -> dict[str, Any]:
         with self._lock:
             if extension.protected:
-                raise ManagerError("Diese Erweiterung ist geschützt und kann nicht gelöscht werden.")
+                raise ManagerError(tr("Diese Erweiterung ist geschützt und kann nicht gelöscht werden."))
             path = Path(extension.path)
             if path.resolve() != path or not path.exists():
-                raise ManagerError("Die Erweiterung wurde verschoben oder entfernt.")
+                raise ManagerError(tr("Die Erweiterung wurde verschoben oder entfernt."))
 
             safety_archive = None
             if self.create_safety_backup:
@@ -385,25 +397,29 @@ class ExtensionManager:
                 self._remove_path(path)
             else:
                 if not extension.repository_id or not self.ha_client.available:
-                    raise ManagerError("Keine Verbindung zur Installationsquelle. Löschen abgebrochen.")
+                    raise ManagerError(tr("Keine Verbindung zur Installationsquelle. Löschen abgebrochen."))
                 try:
                     if method == "marketplace":
                         self.ha_client.uninstall_marketplace_repository(extension.repository_id)
                     elif method == "hacs":
                         self.ha_client.remove_hacs_repository(extension.repository_id)
                     else:
-                        raise ManagerError("Unbekannte Installationsquelle.")
+                        raise ManagerError(tr("Unbekannte Installationsquelle."))
                 except SupervisorError as exc:
                     if exc.code == "repository_in_use":
                         raise ManagerError(
-                            "Der Marketplace kann diese Integration nicht entfernen. "
-                            "Sie ist in Home Assistant noch eingerichtet."
+                            tr(
+                                "Der Marketplace kann diese Integration nicht entfernen. "
+                                "Sie ist in Home Assistant noch eingerichtet."
+                            )
                         ) from exc
-                    raise ManagerError(f"Deinstallation nicht bestätigt. {exc}") from exc
+                    raise ManagerError(tr("Deinstallation nicht bestätigt. {exc}", exc=exc)) from exc
                 if path.exists():
                     raise ManagerError(
-                        "Die Installationsquelle hat noch Dateien zurückgelassen. "
-                        "Bitte die Liste aktualisieren und die Installation prüfen."
+                        tr(
+                            "Die Installationsquelle hat noch Dateien zurückgelassen. "
+                            "Bitte die Liste aktualisieren und die Installation prüfen."
+                        )
                     )
             return {
                 "deleted": True,
@@ -421,14 +437,14 @@ class ExtensionManager:
         overwrite: bool = True,
     ) -> dict[str, Any]:
         if zip_path.stat().st_size > self.max_upload_bytes:
-            raise ManagerError("Die ZIP-Datei überschreitet die konfigurierte Maximalgröße.")
+            raise ManagerError(tr("Die ZIP-Datei überschreitet die konfigurierte Maximalgröße."))
         with self._lock, tempfile.TemporaryDirectory(prefix="hacs-ext-") as temp_name:
             root = Path(temp_name)
             try:
                 self._safe_extract(zip_path, root)
             except (zipfile.BadZipFile, NotImplementedError, FileExistsError,
                     IsADirectoryError, NotADirectoryError) as exc:
-                raise ManagerError("Die ZIP-Datei kann nicht entpackt werden.") from exc
+                raise ManagerError(tr("Die ZIP-Datei kann nicht entpackt werden.")) from exc
             self._cleanup_extracted(root)
             candidate = self._detect_candidate(root, original_name, category_hint)
             destination = self._install_destination(candidate)
@@ -446,7 +462,7 @@ class ExtensionManager:
                 self._validate_staged(candidate, staging)
                 if destination.exists():
                     if not overwrite:
-                        raise ManagerError("Die Erweiterung ist bereits installiert.")
+                        raise ManagerError(tr("Die Erweiterung ist bereits installiert."))
                     existing = self._extension_for_destination(candidate, destination)
                     previous_backup = self.create_archive(existing, self.safety_root)
                     destination.rename(rollback)
@@ -469,11 +485,11 @@ class ExtensionManager:
             try:
                 shutil.rmtree(work)
             except OSError as exc:
-                warning = f"Temporäre Sicherheitskopie konnte nicht bereinigt werden: {exc}"
+                warning = tr("Temporäre Sicherheitskopie konnte nicht bereinigt werden: {exc}", exc=exc)
             return {
                 "installed": True,
                 "category": candidate.category,
-                "category_label": CATEGORY_LABELS[candidate.category],
+                "category_label": tr(CATEGORY_LABELS.get(candidate.category, candidate.category)),
                 "name": candidate.name,
                 "domain": candidate.domain if candidate.category == "integration" else "",
                 "version": candidate.version,
@@ -482,7 +498,7 @@ class ExtensionManager:
                 "safety_archive": str(previous_backup) if previous_backup else "",
                 "resource_registration": resource,
                 "warning": warning,
-                "hacs_tracking_note": "Lokale ZIPs werden nicht automatisch im Marketplace registriert.",
+                "hacs_tracking_note": tr("Lokale ZIPs werden nicht automatisch im Marketplace registriert."),
             }
 
     def _register_install(
@@ -498,28 +514,28 @@ class ExtensionManager:
                 or relative.as_posix() != candidate.destination_relative
                 or relative.name.startswith(".") or "\\" in relative.name
                 or any(ord(char) < 32 for char in relative.name)):
-            raise ManagerError("Der Zielpfad passt nicht zum Erweiterungstyp.")
+            raise ManagerError(tr("Der Zielpfad passt nicht zum Erweiterungstyp."))
         if candidate.category == "integration":
             manifest = self._read_json(candidate.source_path / "manifest.json")
             domain = manifest.get("domain")
             if (not isinstance(domain, str) or not re.fullmatch(r"[a-z0-9_]+", domain)
                     or domain != relative.name or domain in PROTECTED_DOMAINS or domain in IGNORED_PARTS
                     or (candidate.domain and candidate.domain != domain)):
-                raise ManagerError("Die Integrationsdomain ist geschützt oder passt nicht zum Ziel.")
+                raise ManagerError(tr("Die Integrationsdomain ist geschützt oder passt nicht zum Ziel."))
             candidate.domain = domain
             candidate.name = str(manifest.get("name") or domain)
             version = manifest.get("version")
             if not isinstance(version, str) or not version.strip():
-                raise ManagerError("In der manifest.json fehlt eine gültige Versionsangabe.")
+                raise ManagerError(tr("In der manifest.json fehlt eine gültige Versionsangabe."))
             candidate.version = version
         destination = self.config_root / relative
         parent = self.config_root
         for part in relative.parts:
             parent /= part
             if parent.is_symlink():
-                raise ManagerError("Symbolische Links sind im Installationsziel nicht erlaubt.")
+                raise ManagerError(tr("Symbolische Links sind im Installationsziel nicht erlaubt."))
         if destination.exists() and destination.is_dir() != candidate.source_path.is_dir():
-            raise ManagerError("Die Erweiterung passt nicht zum vorhandenen Ziel.")
+            raise ManagerError(tr("Die Erweiterung passt nicht zum vorhandenen Ziel."))
         return destination
 
     def _detect_candidate(
@@ -529,32 +545,32 @@ class ExtensionManager:
         if metadata_file.is_file():
             metadata = self._read_json(metadata_file)
             if metadata.get("format") != ARCHIVE_FORMAT:
-                raise ManagerError("Unbekanntes Sicherungsformat.")
+                raise ManagerError(tr("Unbekanntes Sicherungsformat."))
             relative = str(metadata.get("destination_relative") or "").strip()
             if not relative:
-                raise ManagerError("Die Sicherung enthält keinen gültigen Zielpfad.")
+                raise ManagerError(tr("Die Sicherung enthält keinen gültigen Zielpfad."))
             extension = metadata.get("extension")
             if not isinstance(extension, dict) or extension.get("relative_path", relative) != relative:
-                raise ManagerError("Die Sicherungsdaten passen nicht zum Zielpfad.")
+                raise ManagerError(tr("Die Sicherungsdaten passen nicht zum Zielpfad."))
             category = str(extension.get("category") or "")
             if category not in INSTALL_ROOTS:
-                raise ManagerError("Die Sicherung enthält eine unbekannte Erweiterungskategorie.")
+                raise ManagerError(tr("Die Sicherung enthält eine unbekannte Erweiterungskategorie."))
             source_name = metadata.get("source_name", Path(relative).name)
             if (source_name != Path(relative).name or not source_name or str(source_name).startswith(".")
                     or metadata.get("payload_root", "payload") != "payload"):
-                raise ManagerError("Die Sicherung enthält einen ungültigen Nutzdatenpfad.")
+                raise ManagerError(tr("Die Sicherung enthält einen ungültigen Nutzdatenpfad."))
             source_path = root / "payload"
             source_type = metadata.get("source_type")
             if source_type == "file":
                 source_path /= source_name
                 if not source_path.is_file():
-                    raise ManagerError("Die Sicherung enthält die erwartete Datei nicht.")
+                    raise ManagerError(tr("Die Sicherung enthält die erwartete Datei nicht."))
             elif source_type != "directory" or not source_path.is_dir():
-                raise ManagerError("Die Sicherung enthält einen ungültigen Nutzdatentyp.")
+                raise ManagerError(tr("Die Sicherung enthält einen ungültigen Nutzdatentyp."))
             expected_hash = str(metadata.get("sha256") or "")
             if not (re.fullmatch(r"[a-f0-9]{64}", expected_hash)
                     and hmac.compare_digest(expected_hash, self._tree_hash(source_path))):
-                raise ManagerError("Die Prüfsumme der Sicherung ist ungültig.")
+                raise ManagerError(tr("Die Prüfsumme der Sicherung ist ungültig."))
             return InstallCandidate(
                 category=category,
                 name=str(extension.get("name") or Path(relative).name),
@@ -588,14 +604,14 @@ class ExtensionManager:
                 )
             )
         if len(candidates) > 1:
-            raise ManagerError("Mehrere Integrationen gefunden. Bitte pro ZIP nur eine Erweiterung verwenden.")
+            raise ManagerError(tr("Mehrere Integrationen gefunden. Bitte pro ZIP nur eine Erweiterung verwenden."))
         if candidates:
             return candidates[0]
         effective_root = self._single_content_root(root)
         hint = self._guess_non_integration_category(effective_root)
         if (any(p.is_dir() for p in root.rglob("custom_components"))
                 or (hint != "appdaemon" and next(root.rglob("__init__.py"), None))):
-            raise ManagerError("Die Integration enthält keine gültige manifest.json mit einer Domain.")
+            raise ManagerError(tr("Die Integration enthält keine gültige manifest.json mit einer Domain."))
         if hint in {"theme", "netdaemon", "appdaemon"}:
             folder_name = "themes" if hint == "theme" else "apps"
             directories = [
@@ -603,11 +619,11 @@ class ExtensionManager:
                 and p.relative_to(root).parts.count(folder_name) == 1
             ]
             if len(directories) > 1:
-                raise ManagerError("Mehrere Erweiterungsverzeichnisse gefunden.")
+                raise ManagerError(tr("Mehrere Erweiterungsverzeichnisse gefunden."))
             if directories:
                 entries = list(directories[0].iterdir())
                 if len(entries) != 1:
-                    raise ManagerError("Bitte nur eine Erweiterung je ZIP hochladen.")
+                    raise ManagerError(tr("Bitte nur eine Erweiterung je ZIP hochladen."))
                 source = entries[0]
                 category_root = INSTALL_ROOTS[hint][0]
                 return InstallCandidate(
@@ -635,7 +651,7 @@ class ExtensionManager:
         if hint == "python_script":
             py_files = list(effective_root.rglob("*.py"))
             if len(py_files) != 1:
-                raise ManagerError("Für ein Python-Skript muss die ZIP genau eine .py-Datei enthalten.")
+                raise ManagerError(tr("Für ein Python-Skript muss die ZIP genau eine .py-Datei enthalten."))
             source = py_files[0]
             return InstallCandidate(
                 "python_script",
@@ -660,7 +676,7 @@ class ExtensionManager:
         if hint == "template":
             files = list(effective_root.rglob("*.jinja"))
             if len(files) != 1:
-                raise ManagerError("Für ein Template ist genau eine .jinja-Datei erforderlich.")
+                raise ManagerError(tr("Für ein Template ist genau eine .jinja-Datei erforderlich."))
             source = files[0]
             return InstallCandidate(
                 "template",
@@ -669,7 +685,7 @@ class ExtensionManager:
                 f"custom_templates/{source.name}",
             )
         raise ManagerError(
-            "Der Erweiterungstyp ist nicht eindeutig. Bitte eine ZIP mit genau einer Erweiterung wählen."
+            tr("Der Erweiterungstyp ist nicht eindeutig. Bitte eine ZIP mit genau einer Erweiterung wählen.")
         )
 
     @staticmethod
@@ -711,19 +727,19 @@ class ExtensionManager:
             manifest_path = staging / "manifest.json"
             manifest = self._read_json(manifest_path)
             if not manifest:
-                raise ManagerError("Die Integration enthält keine gültige manifest.json.")
+                raise ManagerError(tr("Die Integration enthält keine gültige manifest.json."))
             if str(manifest.get("domain") or "") != candidate.domain:
-                raise ManagerError("Die Domain der Integration stimmt nach dem Kopieren nicht überein.")
+                raise ManagerError(tr("Die Domain der Integration stimmt nach dem Kopieren nicht überein."))
             if not (staging / "__init__.py").is_file():
-                raise ManagerError("Die Integration enthält keine __init__.py.")
+                raise ManagerError(tr("Die Integration enthält keine __init__.py."))
         elif candidate.category in {"python_script", "template"}:
             suffix = ".py" if candidate.category == "python_script" else ".jinja"
             if not staging.is_file() or staging.suffix != suffix or staging.name == "__init__.py":
-                raise ManagerError("Der Dateityp passt nicht zur Erweiterung.")
+                raise ManagerError(tr("Der Dateityp passt nicht zur Erweiterung."))
         elif candidate.category in {"theme", "appdaemon", "netdaemon"}:
             self._validate_content(candidate.category, staging)
         if not staging.exists():
-            raise ManagerError("Die Erweiterung konnte nicht in den Zielbereich kopiert werden.")
+            raise ManagerError(tr("Die Erweiterung konnte nicht in den Zielbereich kopiert werden."))
 
     @staticmethod
     def _validate_content(category: str, path: Path) -> None:
@@ -734,7 +750,7 @@ class ExtensionManager:
         }[category]
         entries = path.rglob("*") if path.is_dir() else [path]
         if not any(item.is_file() and item.suffix.lower() in suffixes for item in entries):
-            raise ManagerError("Der Inhalt passt nicht zum Erweiterungstyp.")
+            raise ManagerError(tr("Der Inhalt passt nicht zum Erweiterungstyp."))
 
     def _extension_for_destination(
         self, candidate: InstallCandidate, destination: Path
@@ -744,7 +760,7 @@ class ExtensionManager:
         if candidate.category == "integration":
             manifest = self._read_json(destination / "manifest.json")
             if manifest.get("domain") != candidate.domain:
-                raise ManagerError("Die vorhandene Installation gehört nicht zur erkannten Domain.")
+                raise ManagerError(tr("Die vorhandene Installation gehört nicht zur erkannten Domain."))
         elif candidate.category in {"theme", "appdaemon", "netdaemon"}:
             self._validate_content(candidate.category, destination)
         return Extension(
@@ -761,30 +777,30 @@ class ExtensionManager:
     # ---------- ZIP safety ----------
     def _safe_extract(self, zip_path: Path, destination: Path) -> None:
         if not zipfile.is_zipfile(zip_path):
-            raise ManagerError("Die hochgeladene Datei ist keine gültige ZIP-Datei.")
+            raise ManagerError(tr("Die hochgeladene Datei ist keine gültige ZIP-Datei."))
         total_size = 0
         with zipfile.ZipFile(zip_path) as archive:
             members = archive.infolist()
             if not members:
-                raise ManagerError("Die ZIP-Datei ist leer.")
+                raise ManagerError(tr("Die ZIP-Datei ist leer."))
             paths = set()
             for member in members:
                 posix = PurePosixPath(member.filename.replace("\\", "/"))
                 if posix.is_absolute() or ".." in posix.parts:
-                    raise ManagerError("Die ZIP-Datei enthält einen unsicheren Pfad.")
+                    raise ManagerError(tr("Die ZIP-Datei enthält einen unsicheren Pfad."))
                 if not posix.parts:
                     continue
                 if posix in paths or member.flag_bits & 1:
-                    raise ManagerError("ZIPs mit doppelten Pfaden oder Passwort sind nicht unterstützt.")
+                    raise ManagerError(tr("ZIPs mit doppelten Pfaden oder Passwort sind nicht unterstützt."))
                 paths.add(posix)
                 mode = (member.external_attr >> 16) & 0xFFFF
                 if stat.S_ISLNK(mode):
-                    raise ManagerError("Symbolische Links in ZIP-Dateien sind nicht erlaubt.")
+                    raise ManagerError(tr("Symbolische Links in ZIP-Dateien sind nicht erlaubt."))
                 total_size += member.file_size
                 if total_size > self.max_uncompressed_bytes:
-                    raise ManagerError("Die entpackten Daten überschreiten das Sicherheitslimit.")
+                    raise ManagerError(tr("Die entpackten Daten überschreiten das Sicherheitslimit."))
                 if member.compress_size > 0 and member.file_size / member.compress_size > 250:
-                    raise ManagerError("Die ZIP-Datei weist ein verdächtiges Kompressionsverhältnis auf.")
+                    raise ManagerError(tr("Die ZIP-Datei weist ein verdächtiges Kompressionsverhältnis auf."))
             for member in members:
                 archive.extract(member, destination)
 
@@ -834,7 +850,7 @@ class ExtensionManager:
         if not path.exists() and not path.is_symlink():
             if missing_ok:
                 return
-            raise ManagerError(f"Pfad existiert nicht: {path}")
+            raise ManagerError(tr("Pfad existiert nicht: {path}", path=path))
         if path.is_dir() and not path.is_symlink():
             shutil.rmtree(path)
         else:

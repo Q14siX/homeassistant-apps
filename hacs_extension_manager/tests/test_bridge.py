@@ -29,7 +29,8 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         self.loader = loader
         config = self.enterContext(tempfile.TemporaryDirectory())
         self.root = Path(config) / "custom_components"
-        shutil.copytree(BRIDGE, self.root / DOMAIN)
+        # Reproduce the first release, whose loader entry has no brand directory.
+        shutil.copytree(BRIDGE, self.root / DOMAIN, ignore=shutil.ignore_patterns("brand"))
         hass = self.hass = HomeAssistant(config)
         self.addAsyncCleanup(hass.async_stop, force=True)
         loader.async_setup(hass)
@@ -97,6 +98,41 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
                 "        return self.async_create_entry(title='Test', data={})\n"
             )
 
+    async def check_icon_migration(self):
+        from unittest.mock import Mock
+
+        from homeassistant.components.brands import BrandsIntegrationView
+        from homeassistant.components.brands.const import ALLOWED_IMAGES
+
+        from activation import add_missing_bridge_icon, refresh_bridge_icon
+
+        view = BrandsIntegrationView(self.hass)
+        self.assertIsNone(await view._serve_from_custom_integration(DOMAIN, "icon.png"))
+        config = self.root.parent
+        self.assertTrue(await asyncio.to_thread(add_missing_bridge_icon, config))
+        self.assertFalse(await asyncio.to_thread(add_missing_bridge_icon, config))
+        loop = asyncio.get_running_loop()
+
+        def dispatch(message):
+            fields = message.copy()
+            name, command = fields.pop("type").split("/")
+            self.assertEqual(name, DOMAIN)
+            future = asyncio.run_coroutine_threadsafe(self.request(command, **fields), loop)
+            reply = future.result(timeout=10)
+            self.assertTrue(reply["success"], reply)
+            return reply["result"]
+
+        client = Mock()
+        client.websocket_command.side_effect = dispatch
+        await asyncio.to_thread(refresh_bridge_icon, client)
+        expected = (BRIDGE / "brand" / "icon.png").read_bytes()
+        self.assertTrue(expected.startswith(b"\x89PNG\r\n\x1a\n"))
+        for image in ALLOWED_IMAGES:
+            response = await view._serve_from_custom_integration(DOMAIN, image)
+            self.assertIsNotNone(response, image)
+            self.assertEqual(response.body, expected)
+        self.assertFalse((self.root / f"{DOMAIN}_brand").exists())
+
     async def test_bridge_lifecycle(self):
         """One continuous Core run distinguishes discovery from code replacement."""
         entries = self.hass.config_entries
@@ -104,6 +140,7 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         manifest = json.loads((BRIDGE / "manifest.json").read_text())
         self.assertEqual(status["version"], manifest["version"])
         self.assertRegex(status["run_id"], "^[0-9a-f]{32}$")
+        await self.check_icon_migration()
         duplicate = await entries.flow.async_init(DOMAIN, context={"source": "user"})
         self.assertEqual(duplicate["type"], "abort")
 

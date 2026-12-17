@@ -99,7 +99,16 @@ h1,h2,h3 { line-height: 1.3; text-wrap: pretty; overflow-wrap: anywhere }
 h1 { font-size: 24px; letter-spacing: -.65px }
 h2 { font-size: 18px; letter-spacing: -.3px }
 h3 { font-size: 15px }
+.locale { flex: none }
+.locale select { font-size: 14px; padding: 0 30px 0 10px }
+.locale .icon { right: 9px }
+#uploadTitle { display: block; font-size: 18px; letter-spacing: -.3px; font-weight: 700 }
+#uploadText { display: block; margin-top: 5px; color: var(--secondary) }
+#upload { display: inline-flex; gap: 8px; align-items: center; justify-content: center; white-space: nowrap; border-radius: 8px; font-weight: 600 }
+.drop:hover { border-color: var(--blue) }
+.drop:hover #upload { background: var(--button-hover) }
 .drop {
+  width: 100%; text-align: left; font-weight: 400; white-space: normal; line-height: 1.5;
   display: flex; align-items: center; gap: 18px; padding: 24px 26px;
   border: 1.5px dashed var(--dash); background: var(--drop); border-radius: 14px;
 }
@@ -147,6 +156,7 @@ th.size { width: 10% }
 th.modified { width: 13% }
 .size { text-align: right; padding-right: 1.6vw }
 td { color: var(--secondary) }
+tbody tr { cursor: pointer }
 tbody tr:hover,tbody tr:focus-within { background: var(--hover) }
 td.name { color: var(--ink) }
 .name .line > div { min-width: 0 }
@@ -154,7 +164,8 @@ td.name { color: var(--ink) }
 .type-icon.theme { background: var(--rose); color: var(--red) }
 .type-icon.script { background: var(--mint); color: var(--green) }
 .type-icon .icon { width: 20px; height: 20px }
-.item-title { font-size: 14.5px; font-weight: 650; letter-spacing: -.15px; display: block }
+.type-icon img { width: 100%; height: 100%; object-fit: contain }
+.item-title { min-height: 0; padding: 0; color: inherit; max-width: 100%; text-align: left; line-height: 1.5; white-space: normal; font-size: 14.5px; font-weight: 650; letter-spacing: -.15px; display: block }
 .subtitle { display: block; font-size: 12.5px; line-height: 1.45; color: var(--muted); margin-top: 2px }
 .needs { color: var(--amber); font-size: 12px; font-weight: 600; display: block; margin-top: 2px }
 .origin { gap: 7px; display: inline-flex; align-items: center; vertical-align: middle }
@@ -195,10 +206,22 @@ dialog section { margin-top: 18px; border-top: 1px solid var(--line); padding-to
 dialog section button,dialog .link,dialog p { margin-top: 10px }
 dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; margin-top: 20px }
 dt { color: var(--muted) }
+dd { min-width: 0 }
+.repository { color: var(--blue); text-decoration: underline; text-underline-offset: 3px }
+.repository .icon { margin-left: 5px; width: 15px; height: 15px; vertical-align: -2px }
+#batch { padding: 12px 18px; margin-top: 16px; overflow-wrap: anywhere }
+#batch ul { max-height: 38vh; margin: 0; padding: 0; overflow-y: auto }
+#batch li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line) }
+#batch li > div { min-width: 0 }
+#batch .success > svg { color: var(--green) }
+#batch .failure > svg, #batch .failure p { color: var(--red) }
+#batch [data-pending-path] { color: var(--amber) }
+#batch .link { white-space: normal; text-align: left }
 dialog ul { padding-left: 19px }
 dialog li { margin-bottom: 9px }
 .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 25px; flex-wrap: wrap }
 #busy { width: auto; max-width: 90vw; font-weight: 600 }
+#busy span { min-width: 0; overflow-wrap: anywhere }
 .spinner { width: 21px; height: 21px; flex: none; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--blue); animation: spin .75s linear infinite }
 @keyframes spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s } * { transition: none !important } }
@@ -235,13 +258,14 @@ dialog li { margin-bottom: 9px }
   .brand { font-size: 17px }
   .top img { width: 31px; height: 31px }
   .connection { margin-right: 4px }
+  .locale select { font-size: 16px; padding: 0 24px 0 8px }
   .connection span,#manage span { display: none }
   #manage { width: 40px; padding: 0 }
   main.shell { padding-top: 15px }
   .drop { flex-direction: column; align-items: stretch; padding: 16px; gap: 12px }
   .drop .primary { margin: 0; min-height: 45px }
-  .drop h2 { display: none }
-  .drop p { font-size: 13px; margin: 0 }
+  #uploadTitle { display: none }
+  #uploadText { font-size: 13px; margin: 0 }
   h1 { font-size: 21px }
   .heading { margin: 19px 0 10px }
   .toolbar { padding: 12px }
@@ -265,7 +289,13 @@ dialog li { margin-bottom: 9px }
   .banner > svg { display: none }
   dialog { padding: 19px }
 }
+@media (min-width: 621px) and (max-width: 740px) {
+  .connection span { display: none }
+}
 @media (max-width: 380px) {
+  .top .line { gap: 6px }
+  .top img { display: none }
+  .brand { white-space: nowrap; font-size: 16px }
   .type-icon { display: none }
   .select select { padding-left: 5px }
   .segments button { padding-inline: 6px }

@@ -9,6 +9,8 @@ from typing import Any
 import requests
 import websocket
 
+from i18n import tr
+
 
 class SupervisorError(RuntimeError):
     """Raised when a Supervisor or Core API operation fails."""
@@ -16,6 +18,16 @@ class SupervisorError(RuntimeError):
     def __init__(self, message: str, *, code: str | None = None) -> None:
         super().__init__(message)
         self.code = code
+        self.template = message
+        self.fields: dict[str, str] = {}
+
+    @classmethod
+    def translated(cls, template: str, *, code: str | None = None, **fields: Any) -> SupervisorError:
+        """Keep the original template for update checks shared between sessions."""
+        error = cls(tr(template, **fields), code=code)
+        error.template = template
+        error.fields = {name: str(value) for name, value in fields.items()}
+        return error
 
 
 class HomeAssistantClient:
@@ -32,7 +44,7 @@ class HomeAssistantClient:
 
     def _headers(self) -> dict[str, str]:
         if not self.token:
-            raise SupervisorError("SUPERVISOR_TOKEN ist nicht verfügbar.")
+            raise SupervisorError.translated("SUPERVISOR_TOKEN ist nicht verfügbar.")
         return {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json",
@@ -57,7 +69,7 @@ class HomeAssistantClient:
                 timeout=timeout or self.timeout,
             )
         except requests.RequestException as exc:
-            raise SupervisorError(f"Supervisor ist nicht erreichbar: {exc}") from exc
+            raise SupervisorError.translated("Supervisor ist nicht erreichbar: {exc}", exc=exc) from exc
 
         try:
             body = response.json()
@@ -70,12 +82,15 @@ class HomeAssistantClient:
                 detail = str(body.get("message") or body.get("error") or "")
             if not detail:
                 detail = response.text[:500]
-            raise SupervisorError(
-                f"Supervisor-Anfrage wurde abgelehnt ({response.status_code}): {detail}"
+            raise SupervisorError.translated(
+                "Supervisor-Anfrage wurde abgelehnt ({status}): {detail}",
+                status=response.status_code, detail=detail,
             )
 
         if isinstance(body, dict) and body.get("result") == "error":
-            raise SupervisorError(str(body.get("message") or "Supervisor-Anfrage fehlgeschlagen."))
+            if body.get("message"):
+                raise SupervisorError(str(body["message"]))
+            raise SupervisorError.translated("Supervisor-Anfrage fehlgeschlagen.")
         if isinstance(body, dict) and "data" in body:
             return body.get("data")
         return body if body is not None else {"result": "ok"}
@@ -92,13 +107,13 @@ class HomeAssistantClient:
         """Return Supervisor metadata for the calling app."""
         result = self._request("GET", "/addons/self/info")
         if not isinstance(result, dict):
-            raise SupervisorError("Supervisor lieferte keine gültigen App-Informationen.")
+            raise SupervisorError.translated("Supervisor lieferte keine gültigen App-Informationen.")
         return result
 
     def websocket_command(self, command: dict[str, Any]) -> Any:
         """Execute one Home Assistant WebSocket command."""
         if not self.token:
-            raise SupervisorError("SUPERVISOR_TOKEN ist nicht verfügbar.")
+            raise SupervisorError.translated("SUPERVISOR_TOKEN ist nicht verfügbar.")
 
         with self._lock:
             ws = None
@@ -110,13 +125,13 @@ class HomeAssistantClient:
                 )
                 hello = json.loads(ws.recv())
                 if hello.get("type") != "auth_required":
-                    raise SupervisorError(f"Unerwartete WebSocket-Antwort: {hello}")
+                    raise SupervisorError.translated("Unerwartete WebSocket-Antwort: {reply}", reply=hello)
 
                 ws.send(json.dumps({"type": "auth", "access_token": self.token}))
                 auth = json.loads(ws.recv())
                 if auth.get("type") != "auth_ok":
-                    raise SupervisorError(
-                        f"Home-Assistant-Authentifizierung fehlgeschlagen: {auth}"
+                    raise SupervisorError.translated(
+                        "Home-Assistant-Authentifizierung fehlgeschlagen: {auth}", auth=auth
                     )
 
                 message = {"id": 1, **command}
@@ -126,18 +141,16 @@ class HomeAssistantClient:
                     if result.get("id") != 1:
                         continue
                     if result.get("type") != "result":
-                        raise SupervisorError(f"Unerwartete WebSocket-Antwort: {result}")
+                        raise SupervisorError.translated("Unerwartete WebSocket-Antwort: {reply}", reply=result)
                     if not result.get("success", False):
                         error = result.get("error") or {}
-                        raise SupervisorError(
-                            error.get("message")
-                            or error.get("code")
-                            or "WebSocket-Befehl fehlgeschlagen.",
-                            code=error.get("code"),
-                        )
+                        detail = error.get("message") or error.get("code")
+                        if detail:
+                            raise SupervisorError(str(detail), code=error.get("code"))
+                        raise SupervisorError.translated("WebSocket-Befehl fehlgeschlagen.")
                     return result.get("result")
             except (OSError, websocket.WebSocketException, json.JSONDecodeError) as exc:
-                raise SupervisorError(f"Home-Assistant-WebSocket nicht erreichbar: {exc}") from exc
+                raise SupervisorError.translated("Home-Assistant-WebSocket nicht erreichbar: {exc}", exc=exc) from exc
             finally:
                 if ws is not None:
                     try:
@@ -154,13 +167,13 @@ class HomeAssistantClient:
                 raise
             return "hacs", self.list_hacs_repositories()
         if not isinstance(result, list):
-            raise SupervisorError("Der Marketplace lieferte keine Repository-Liste.")
+            raise SupervisorError.translated("Der Marketplace lieferte keine Repository-Liste.")
         return "marketplace", [item for item in result if isinstance(item, dict)]
 
     def list_hacs_repositories(self) -> list[dict[str, Any]]:
         result = self.websocket_command({"type": "hacs/repositories/list"})
         if not isinstance(result, list):
-            raise SupervisorError("HACS lieferte keine Repository-Liste.")
+            raise SupervisorError.translated("HACS lieferte keine Repository-Liste.")
         return [item for item in result if isinstance(item, dict)]
 
     def get_lovelace_info(self) -> dict[str, Any]:
@@ -174,7 +187,7 @@ class HomeAssistantClient:
         if isinstance(result, dict):
             result = result.get("resources")
         if not isinstance(result, list):
-            raise SupervisorError("Home Assistant meldet keine gültige Ressourcenliste.")
+            raise SupervisorError.translated("Home Assistant meldet keine gültige Ressourcenliste.")
         return [r for r in result if isinstance(r, dict)]
 
     def create_dashboard_resource(self, url: str, resource_type: str) -> dict[str, Any]:

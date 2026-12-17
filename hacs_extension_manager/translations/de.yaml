@@ -1,16 +1,16 @@
 configuration:
   max_upload_mb:
-    name: Maximale Uploadgröße
-    description: Maximale Größe einer hochgeladenen ZIP-Datei in Megabyte.
+    name: Maximale Größe pro ZIP-Datei
+    description: Größenlimit in Megabyte. Bei mehreren Dateien gilt es für jede ZIP einzeln.
   create_safety_backup:
-    name: Sicherheitskopie erstellen
-    description: Vor dem Löschen eine interne ZIP-Sicherung anlegen. Beim Ersetzen ist die Sicherung immer aktiv.
+    name: Vor dem Löschen sichern
+    description: Vor dem Löschen eine interne ZIP-Sicherung anlegen. Beim Ersetzen sichert die App die vorherige Version immer.
   prefer_hacs_uninstall:
-    name: HACS-Löschung bevorzugen
-    description: Bisheriges HACS zur Deinstallation verwenden. Der Marketplace verwaltet seine Erweiterungen immer selbst.
+    name: Über HACS deinstallieren
+    description: Erweiterungen des bisherigen HACS über HACS entfernen. Der Marketplace verwaltet seine Erweiterungen immer selbst.
   automatic_update_check:
-    name: Automatisch auf Updates prüfen
-    description: Beim Start und regelmäßig über den Home-Assistant-Supervisor nach einer neueren App-Version suchen.
+    name: Automatisch nach App-Updates suchen
+    description: Beim Start und danach regelmäßig beim Home-Assistant-Supervisor nach einer neueren App-Version suchen.
   update_check_interval_hours:
     name: Prüfintervall für App-Updates
-    description: Zeitabstand zwischen automatischen Versionsprüfungen in Stunden.
+    description: Abstand zwischen automatischen Versionsprüfungen in Stunden.

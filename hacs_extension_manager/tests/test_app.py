@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import Mock, call, patch
@@ -11,7 +12,7 @@ from zipfile import ZipFile
 
 from werkzeug.test import Client
 
-from activation import BRIDGE, RestartQueue
+from activation import BUNDLE, BRIDGE, RestartQueue, add_missing_bridge_icon
 from supervisor import HomeAssistantClient, SupervisorError
 from update_checker import UpdateChecker
 
@@ -64,6 +65,49 @@ class AppTests(unittest.TestCase):
             "manifest.json": json.dumps({"domain": domain, "name": domain, "version": version}),
             "__init__.py": f"VERSION = {version!r}",
         }, **fields)
+
+    def test_language_selection_for_pages_and_upload_errors(self):
+        for locale, query, language, title in (
+            ("en-US", "", "en", "Drop ZIP files here"),
+            ("en-US", "?lang=de", "de", "ZIP-Dateien hier ablegen"),
+            ("de-DE", "?lang=en", "en", "Drop ZIP files here"),
+            ("de-DE", "", "de", "ZIP-Dateien hier ablegen"),
+        ):
+            with self.subTest(locale=locale, query=query):
+                page = self.client.get("/" + query, headers={"Accept-Language": locale})
+                self.assertEqual(page.status_code, 200)
+                html = page.get_data(as_text=True)
+                self.assertIn(f'<html lang="{language}">', html)
+                self.assertIn(f'<span id="uploadTitle">{title}</span>', html)
+                self.assertRegex(html, r'<input [^>]*id="zipFile"[^>]* multiple\b')
+        for lang, error in (("en", "No ZIP file selected."),
+                            ("de", "Es wurde keine ZIP-Datei ausgewählt.")):
+            response = self.client.post("/api/install", headers={**self.headers, "Accept-Language": lang})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.get_json()["error"], error)
+
+    def test_restart_status_follows_external_core_and_marketplace(self):
+        with patch("activation.time", return_value=200):
+            self.assertTrue(self.install()["restart_required"])
+        endpoint = "/api/restart/status?marketplace=1"
+        marker = self.config / ".ha_run.lock"
+        marker.write_text(json.dumps({"pid": 1, "version": 1, "start_ts": 300}))
+        self.assertTrue(self.client.get(endpoint).get_json()["pending"])
+        self.ws.side_effect = None
+        self.ws.return_value = {"state": "STARTING"}
+        self.assertTrue(self.client.get(endpoint).get_json()["pending"])
+        self.ws.return_value = {"state": "RUNNING"}
+        self.ha.list_extension_repositories.return_value = ("marketplace", [{"status": "pending-restart"}])
+        status = self.client.get(endpoint).get_json()
+        self.assertEqual(status["pending"], {})
+        self.assertEqual(status["market_pending"], 1)
+        self.ha.list_extension_repositories.side_effect = SupervisorError("offline")
+        self.assertIsNone(self.client.get(endpoint).get_json()["market_pending"])
+        self.ha.list_extension_repositories.side_effect = None
+        self.ha.list_extension_repositories.return_value = ("marketplace", [])
+        self.assertEqual(self.client.get(endpoint).get_json()["market_pending"], 0)
+        self.assertFalse(self.state()["restart_required"])
+        self.ha.restart_core.assert_not_called()
 
     def test_csrf_required_before_any_action(self):
         for endpoint in ("install", "bridge/install", "restart", "restart/acknowledge",
@@ -245,6 +289,27 @@ class AppTests(unittest.TestCase):
         self.ha.delete_dashboard_resource.assert_called_once_with("1")
         self.assertFalse(result["restart_required"])
 
+    def test_icon_migration_preserves_existing_and_unrelated_files(self):
+        target = self.config / "custom_components" / BRIDGE
+        self.assertFalse(add_missing_bridge_icon(self.config))
+        self.assertFalse(target.exists())
+        shutil.copytree(BUNDLE, target)
+        icon = target / "brand" / "icon.png"
+        icon.write_bytes(b"custom icon")
+        self.assertFalse(add_missing_bridge_icon(self.config))
+        self.assertEqual(icon.read_bytes(), b"custom icon")
+        icon.unlink()
+        icon.parent.rmdir()
+        other = self.config / "other"
+        other.mkdir()
+        icon.parent.symlink_to(other, target_is_directory=True)
+        self.assertFalse(add_missing_bridge_icon(self.config))
+        self.assertFalse(list(other.iterdir()))
+        icon.parent.unlink()
+        (target / "manifest.json").write_text("{}")
+        self.assertFalse(add_missing_bridge_icon(self.config))
+        self.assertFalse(icon.exists())
+
     def test_install_bridge_once_and_detect_new_core_process(self):
         self.assertEqual(self.state()["bridge"]["state"], "absent")
         info = {"version": "2026.11.0"}
@@ -269,6 +334,8 @@ class AppTests(unittest.TestCase):
         self.assertTrue(self.post("bridge/install").get_json()["restart_required"])
         manifest = self.config / "custom_components" / BRIDGE / "manifest.json"
         self.assertEqual(json.loads(manifest.read_text())["domain"], BRIDGE)
+        icon = manifest.parent / "brand" / "icon.png"
+        self.assertEqual(icon.read_bytes(), (BUNDLE.parents[1] / "icon.png").read_bytes())
         self.post("bridge/install", expected=400)
         self.assertEqual(self.state()["bridge"]["state"], "inactive")
         run_id = "first"

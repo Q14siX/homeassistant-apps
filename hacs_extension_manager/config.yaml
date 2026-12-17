@@ -1,8 +1,8 @@
 name: "HACS Erweiterungsmanager"
-version: "20261217.102021"
+version: "20261217.104000"
 slug: "hacs_extension_manager"
 description: >-
-  Marketplace, HACS und lokale ZIPs mit optionaler Neustartprüfung verwalten.
+  Marketplace, HACS & ZIPs verwalten · Manage Marketplace, HACS & ZIPs.
 url: "https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager"
 startup: application
 boot: auto

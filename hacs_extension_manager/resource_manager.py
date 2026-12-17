@@ -11,6 +11,7 @@ from frontend_resources import (
     register_dashboard_resource,
     unregister_dashboard_resources,
 )
+from i18n import tr
 from manager import ExtensionManager as BaseExtensionManager, InstallCandidate, ManagerError
 
 
@@ -41,7 +42,7 @@ class ExtensionManager(BaseExtensionManager):
                 new_entry = entry_file(staging)
                 installed = self.config_root / candidate.destination_relative
                 if installed.exists() and entry_file(installed).name != new_entry.name:
-                    raise ManagerError("Der Name der Dashboard-Ressource stimmt nicht überein.")
+                    raise ManagerError(tr("Der Name der Dashboard-Ressource stimmt nicht überein."))
             except DashboardResourceError as exc:
                 raise ManagerError(str(exc)) from exc
 
@@ -53,7 +54,7 @@ class ExtensionManager(BaseExtensionManager):
         try:
             return register_dashboard_resource(self.ha_client, destination, self.config_root)
         except DashboardResourceError as exc:
-            raise ManagerError("Installation abgebrochen: " + str(exc)) from exc
+            raise ManagerError(tr("Installation abgebrochen: {exc}", exc=exc)) from exc
 
     def delete_extension(self, extension):
         if extension.category != "plugin" or extension.source in {"hacs", "marketplace"}:
@@ -64,7 +65,7 @@ class ExtensionManager(BaseExtensionManager):
                     self.ha_client, Path(extension.path), self.config_root
                 )
             except DashboardResourceError as exc:
-                raise ManagerError("Löschen abgebrochen: " + str(exc)) from exc
+                raise ManagerError(tr("Löschen abgebrochen: {exc}", exc=exc)) from exc
             try:
                 result = super().delete_extension(extension)
             except Exception:
