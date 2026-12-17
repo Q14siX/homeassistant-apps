@@ -5,73 +5,39 @@
 # HACS Erweiterungsmanager
 
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/apps/)
-[![Version](https://img.shields.io/badge/Version-20261208.171100-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager)
+[![Version](https://img.shields.io/badge/Version-20261217.102021-blue)](https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager)
 [![Architektur](https://img.shields.io/badge/Architektur-amd64%20%7C%20aarch64-informational)](https://github.com/Q14siX/homeassistant-apps)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green)](LICENSE)
 
 <a href="https://buymeacoffee.com/q14six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="200"></a>
 
-Home-Assistant-App zur Sicherung, Entfernung, Installation und Wiederherstellung von HACS- und lokal installierten Erweiterungen. Die App verwendet eine responsive Ingress-Weboberfläche und ist ausschließlich für Home-Assistant-Administratoren sichtbar.
+Mit dem HACS Manager installieren, sichern und entfernen Sie Erweiterungen in Home Assistant. Die App verbindet sich mit dem Marketplace oder dem bisherigen HACS. Auch lokale Erweiterungen lassen sich über die Ingress-Oberfläche verwalten.
 
-> Diese Anwendung ist eine **Home-Assistant-App** und ausdrücklich **keine Home-Assistant-Integration**.
+## Neu in 20261217.102021
 
-## Installation über das Sammel-Repository
+- Die Tabelle lässt sich nach Name, Kategorie, Quelle, Version, Größe und Änderungsdatum sortieren. Suche und Filter greifen sofort.
+- Ein ZIP-Upload startet die Installation. Vor dem automatischen Ersetzen legt die App eine Sicherung an.
+- Über das Menü am Ende jeder Zeile erreichen Sie Details, Sicherung und Löschen.
+- Die Oberfläche übernimmt das helle oder dunkle Farbschema des Systems.
+- Die optionale **HACS Manager Bridge** erkennt geeignete neue Integrationen direkt in Home Assistant Core ab 2026.12.2. Bereits geladener Code bleibt bis zum Neustart aktiv.
 
-Füge im Home-Assistant-App-Store dieses Repository hinzu:
+## Installation und Aktualisierung
+
+Fügen Sie dieses Repository unter **Einstellungen → Apps → App-Store → Repositorys** hinzu.
 
 ```text
 https://github.com/Q14siX/homeassistant-apps
 ```
 
-Danach kann der **HACS Erweiterungsmanager** direkt aus dem App-Store installiert werden.
+Installieren oder aktualisieren Sie **HACS Erweiterungsmanager** und starten Sie die App. Die Oberfläche finden Sie unter **HACS Manager**. Zugriff haben Administratoren.
 
-## 20261208.171100 – automatische Dashboard-Ressourcen
-- Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
-- Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
-- Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
-- Lässt HACS-, Marketplace- und manuell verwaltete Ressourcen unangetastet.
-- Stellt bei fehlerhafter Registrierung bisherige Dateien wieder her.
-- Entfernt beim Deinstallieren nur eigene Ressourcen.
-- Bietet einen Reparaturknopf für bereits installierte lokale Frontend-Karten.
-- Unterstützt ältere Home-Assistant-Versionen ohne lovelace/info per API-Fallback, soweit deren Ressourcen-API verfügbar ist.
-- Bei YAML-verwalteten Ressourcen wird ein sicherer Fehler angezeigt.
+## Erste Schritte
 
-## Funktionen
+1. Für die optionale Neustartprüfung **Verwaltung → Bridge installieren** wählen. Home Assistant Core einmal neu starten. Anschließend unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** die **HACS Manager Bridge** einrichten.
+2. Eine vertrauenswürdige ZIP über **ZIP installieren** auswählen oder auf der markierten Fläche ablegen. Die Installation beginnt sofort.
+3. Den Hinweis zur Einrichtung oder zum Neustart beachten. Bei mehreren Änderungen genügt in der Regel ein gemeinsamer Neustart.
 
-- installierte HACS-Erweiterungen über die HACS-WebSocket-Schnittstelle erkennen
-- zusätzliche manuell oder aus ZIP-Dateien installierte Erweiterungen über das Dateisystem erkennen
-- Erweiterungen nach **Alle Quellen**, **Nur HACS** oder **Nur lokal** filtern
-- zusätzlich nach Kategorie filtern und über Name, Domain, Repository oder Pfad suchen
-- Integrationen, Frontend-Erweiterungen, Themes, Python-Skripte, Jinja-Templates sowie AppDaemon- und NetDaemon-Anwendungen verwalten
-- einzelne Erweiterungen als portable ZIP-Sicherung herunterladen
-- Erweiterungen sichern und anschließend löschen
-- neue Erweiterungen aus ZIP-Dateien installieren
-- Sicherungsarchive wiederherstellen
-- vorhandene Erweiterungen kontrolliert ersetzen
-- nach Installation, Wiederherstellung oder Löschung einen Home-Assistant-Neustart anbieten
-- beim Start und regelmäßig automatisch auf eine neue App-Version prüfen
-- installierte und verfügbare App-Version direkt in der Oberfläche anzeigen
-- App-Store-Status über **Jetzt prüfen** manuell aktualisieren
-- Schutz vor ZIP-Path-Traversal, symbolischen Links und auffälligen ZIP-Bombs
-
-## Installationsquelle HACS oder lokal
-
-Eine Erweiterung wird als **HACS** angezeigt, wenn HACS sie in seiner Repository-Liste als installiert führt. Erweiterungen, die aus einer ZIP-Datei oder einer Sicherung eingespielt wurden und nicht von HACS registriert sind, werden als **Lokal** angezeigt. Der Quellenfilter arbeitet unabhängig vom Kategorie- und Suchfilter.
-
-## Automatische Versionsprüfung
-
-Die App fragt den Home-Assistant-Supervisor nach `version_latest` und `update_available`. Standardmäßig erfolgt die erste Prüfung beim Start und anschließend alle sechs Stunden. Vor der Prüfung wird der App-Store neu eingelesen, damit Änderungen im Sammel-Repository berücksichtigt werden.
-
-Die App installiert Updates nicht eigenständig. Die Aktualisierung erfolgt weiterhin über **Einstellungen → Apps** oder über die dort aktivierbare automatische App-Aktualisierung.
-
-## Konfiguration
-
-```yaml
-automatic_update_check: true
-update_check_interval_hours: 6
-```
-
-Das Prüfintervall kann zwischen 1 und 168 Stunden eingestellt werden.
+Lokale ZIPs werden nicht automatisch beim Marketplace registriert. Die Versionsanzeige der App bezieht sich bei Integrationen auf die installierten Dateien. Ein ausstehender Neustart kann bedeuten, dass Home Assistant noch die vorherige Version ausführt.
 
 ## Dokumentation
 

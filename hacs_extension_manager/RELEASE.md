@@ -1,22 +1,27 @@
-# Release 20261208.171100
+# Version 20261217.102021
 
-## 20261208.171100 – automatische Dashboard-Ressourcen
-- Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
-- Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.
-- Aktualisiert eigene Einträge bei Updates und verhindert doppelte Registrierungen.
-- Lässt HACS-, Marketplace- und manuell verwaltete Ressourcen unangetastet.
-- Stellt bei fehlerhafter Registrierung bisherige Dateien wieder her.
-- Entfernt beim Deinstallieren nur eigene Ressourcen.
-- Bietet einen Reparaturknopf für bereits installierte lokale Frontend-Karten.
-- Unterstützt ältere Home-Assistant-Versionen ohne lovelace/info per API-Fallback, soweit deren Ressourcen-API verfügbar ist.
-- Bei YAML-verwalteten Ressourcen wird ein sicherer Fehler angezeigt.
+## Update
 
+1. Den App-Store in Home Assistant neu laden und **HACS Erweiterungsmanager** aktualisieren.
+2. Die App starten und bei einem noch geöffneten Fenster die Seite aktualisieren.
+3. Für die direkte Erkennung lokaler ZIP-Integrationen unter **Verwaltung** die optionale Bridge installieren. Home Assistant Core einmal neu starten, anschließend **HACS Manager Bridge** unter **Geräte & Dienste → Integration hinzufügen** einrichten.
 
-## Upgrade
+Die bisherige App-Konfiguration bleibt gültig. Eine lokal hochgeladene ZIP wird jetzt direkt installiert. Das vorherige Paket wird bei jedem Austausch gesichert, auch wenn Sicherungen vor dem Löschen deaktiviert sind. Für Änderungen an laufenden Integrationen kann weiterhin ein Core-Neustart nötig sein.
 
-1. Feature-Zweig prüfen und in main übernehmen.
-2. In Home Assistant den App-Store neu laden, HACS Erweiterungsmanager aktualisieren und App neu starten.
-3. Bereits installierte Energy Flow Card über „Fehlende Ressourcen reparieren“ nachregistrieren.
-4. Ressourcenliste in Einstellungen → Dashboards kontrollieren und Dashboard hart neu laden.
+## Prüfung
 
-Tests mit simulierten Home-Assistant-Clients ersetzen keine realen Upgrade-/Versionsprüfungen. Ältere Home-Assistant-Versionen werden bestmöglich unterstützt, soweit die Lovelace-Ressourcen-WebSocket-API vorhanden ist.
+Die Tests unter `tests/` prüfen API-Aufrufe, Archivverarbeitung, Wiederherstellung, Marketplace und HACS in temporären Verzeichnissen. Sie verwenden simulierte Antworten für Supervisor und Marketplace. Der separate Bridge-Test verwendet die echte Loader-, Config-Flow- und WebSocket-Implementierung von Home Assistant Core 2026.12.2 in einem isolierten Prozess.
+
+Zum Ausführen im App-Verzeichnis mit den Python-Abhängigkeiten des Dockerfiles:
+
+```sh
+python -m unittest discover -s tests
+```
+
+Der Bridge-Test wird ohne Home Assistant übersprungen. In einer separaten Python-3.14-Umgebung mit `homeassistant==2026.12.2` kann er einzeln ausgeführt werden.
+
+```sh
+python -m unittest discover -s tests -p test_bridge.py
+```
+
+Ein Test über den Supervisor einer produktiven Home-Assistant-OS-Installation steht aus.

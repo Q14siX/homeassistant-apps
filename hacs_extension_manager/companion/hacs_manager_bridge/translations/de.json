@@ -1,0 +1,11 @@
+{
+  "title": "HACS Manager Bridge",
+  "config": {
+    "step": {
+      "user": {
+        "title": "HACS Manager Bridge einrichten",
+        "description": "Der HACS Manager kann nach einer ZIP-Installation die Liste lokaler Integrationen aktualisieren. Nur Administratoren dürfen diese Prüfung auslösen. Bereits geladener Code bleibt bis zum Neustart unverändert."
+      }
+    }
+  }
+}

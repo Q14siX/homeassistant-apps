@@ -6,164 +6,137 @@
   <meta name="color-scheme" content="light dark">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>HACS Erweiterungsmanager</title>
-  <link rel="icon" type="image/png" href="static/icon.png?v={{ version }}">
+  <link rel="icon" href="static/icon.png?v={{ version }}">
   <link rel="stylesheet" href="static/app.css?v={{ version }}">
+  <script src="static/app.js?v={{ version }}" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img class="brand-icon" src="static/icon.png?v={{ version }}" alt="" aria-hidden="true">
-      <div>
-        <h1>HACS Erweiterungsmanager</h1>
-        <p>Sichern, installieren und kontrolliert entfernen</p>
-      </div>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-tools" viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M4.6 9a8 8 0 0 1 14.8 0M19.4 15a8 8 0 0 1-14.8 0"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 2v2h2v2H9v2h2v2H9v2"/><rect x="8" y="13" width="4" height="5" rx="1"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-delete" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></symbol>
+    <symbol id="i-integration" viewBox="0 0 24 24"><path d="M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-6a2.5 2.5 0 1 0-5 0H4v-6a2.5 2.5 0 1 1 0-5z"/></symbol>
+    <symbol id="i-plugin" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M10 9v12"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9c0 3-2 4-5 4-2 0-3 1-2 3q1 2-2 2Z"/><g stroke-width="3"><path d="M7 12h.1M9 7.5h.1M14 7h.1M17 11h.1"/></g></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 12v9h16v-9M5 3h14l3 6a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2zM9 21v-6h6v6"/></symbol>
+    <symbol id="i-local" viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h5l2 3h9q2 0 2 2v9q0 2-2 2H4q-2 0-2-2z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 7.5v.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  </svg>
+  {% macro icon(name) -%}
+  <svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+  {%- endmacro %}
+  {% macro close() -%}
+  <button class="plain square" type="button" aria-label="Schließen" data-close>{{ icon("close") }}</button>
+  {%- endmacro %}
+  <header class="top">
+    <div class="shell line">
+      <img alt="" src="static/icon.png?v={{ version }}" width="36" height="36">
+      <strong class="brand">HACS Manager</strong>
+      <span class="connection push" id="connection"><i></i><span>Verbindung prüfen …</span></span>
+      <button id="manage" class="secondary" aria-label="Verwaltung">{{ icon("tools") }}<span>Verwaltung</span></button>
     </div>
-    <button class="button secondary" id="refreshButton" type="button">Aktualisieren</button>
   </header>
-
-  <main class="page-shell">
-    <section id="updateBanner" class="update-banner" aria-live="polite" hidden>
-      <div class="update-banner-icon" aria-hidden="true">⇧</div>
-      <div class="update-banner-content">
-        <span class="eyebrow">App-Update verfügbar</span>
-        <strong id="updateBannerTitle">Eine neue Version ist verfügbar.</strong>
-        <span id="updateBannerText">Die Aktualisierung kann im Home-Assistant-App-Store installiert werden.</span>
+  <main class="shell">
+    <div id="updateBanner" class="banner" hidden>
+      <span></span><button class="link" id="updateDetails">Details</button>
+    </div>
+    <div id="pending" class="banner warn" hidden>
+      {{ icon("refresh") }}<span></span><button class="link" id="review">Ansehen</button>
+    </div>
+    <section class="drop" id="drop" aria-labelledby="uploadTitle">
+      <div class="file-icon">{{ icon("file") }}</div>
+      <div>
+        <h2 id="uploadTitle">ZIP-Datei hier ablegen</h2>
+        <p>Der Typ wird automatisch erkannt. Vorhandene Versionen werden gesichert und ersetzt.</p>
       </div>
+      <input type="file" id="zipFile" accept=".zip,application/zip" data-limit="{{ max_mb }}" hidden>
+      <button id="upload" class="primary">{{ icon("upload") }} ZIP installieren</button>
     </section>
-
-    <section class="status-grid" aria-label="Statusübersicht">
-      <article class="metric-card">
-        <span class="metric-label">Erweiterungen</span>
-        <strong id="extensionCount">–</strong>
-        <span class="metric-hint">erkannte Installationen</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">HACS-Verbindung</span>
-        <strong id="hacsState">Prüfung …</strong>
-        <span class="metric-hint" id="hacsMessage">WebSocket-Status</span>
-      </article>
-      <article class="metric-card">
-        <span class="metric-label">App-Version</span>
-        <strong>{{ version }}</strong>
-        <span class="metric-hint">installierte Version</span>
-      </article>
-      <article class="metric-card update-card" id="updateCard">
-        <span class="metric-label">Update-Prüfung</span>
-        <strong id="updateState">Prüfung …</strong>
-        <span class="metric-hint" id="updateMessage">Supervisor-Status wird geladen.</span>
-        <button class="button secondary small update-check-button" id="checkUpdatesButton" type="button">Jetzt prüfen</button>
-      </article>
+    <section id="result" class="banner" role="status" hidden>
+      <div><strong></strong><p></p><button class="link" id="backup" hidden>Sicherheitskopie herunterladen</button></div>
+      <button class="plain square push" id="dismiss" aria-label="Meldung schließen">{{ icon("close") }}</button>
     </section>
-
-    <section class="card upload-card">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">Dashboard-Karten</span>
-          <h2>JavaScript-Ressourcen</h2>
-          <p>Bei ZIP-Installation automatisch registrieren. Bestehende lokal installierte Karten können einmalig nachregistriert werden.</p>
-        </div>
-        <button class="button secondary" id="repairResourcesButton" type="button">Fehlende Ressourcen reparieren</button>
+    <section aria-labelledby="tableTitle">
+      <div class="line heading">
+        <h1 id="tableTitle">Erweiterungen</h1>
+        <span id="count" aria-live="polite">–</span>
+        <button id="refresh" class="plain square" aria-label="Liste aktualisieren" title="Liste aktualisieren">{{ icon("refresh") }}</button>
       </div>
-    </section>
-    <section class="card upload-card">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">ZIP-Installation</span>
-          <h2>Erweiterung hinzufügen oder wiederherstellen</h2>
-        </div>
-      </div>
-      <form id="uploadForm" class="upload-form">
-        <label class="drop-zone" id="dropZone">
-          <input id="zipFile" name="file" type="file" accept=".zip,application/zip" required>
-          <span class="drop-icon">⇧</span>
-          <strong>ZIP-Datei auswählen oder hier ablegen</strong>
-          <span id="fileLabel">Noch keine Datei ausgewählt</span>
-        </label>
-        <div class="form-row">
-          <label>
-            <span>Erweiterungstyp</span>
-            <select name="category" id="category">
-              <option value="auto">Automatisch erkennen</option>
-              <option value="integration">Integration</option>
-              <option value="plugin">Frontend-Erweiterung</option>
-              <option value="theme">Theme</option>
-              <option value="python_script">Python-Skript</option>
-              <option value="template">Template</option>
-              <option value="appdaemon">AppDaemon</option>
-              <option value="netdaemon">NetDaemon</option>
-            </select>
+      <div class="panel">
+        <div class="toolbar">
+          <div class="segments" role="group" aria-label="Installationsquelle">
+            <button data-source="all" aria-pressed="true">Alle</button>
+            <button data-source="remote" aria-pressed="false">Marketplace</button>
+            <button data-source="local" aria-pressed="false">Lokal</button>
+          </div>
+          <label class="search">
+            {{ icon("search") }}
+            <input id="search" type="search" aria-label="Erweiterungen durchsuchen" placeholder="Erweiterung suchen …" autocomplete="off">
           </label>
-          <label class="checkbox-row">
-            <input type="checkbox" name="overwrite" id="overwrite">
-            <span>Vorhandene Erweiterung ersetzen</span>
+          <label class="select">
+            <select id="categoryFilter" aria-label="Kategorie filtern">
+              <option value="">Alle Kategorien</option>
+            </select>{{ icon("down") }}
           </label>
-          <button class="button primary" type="submit">ZIP installieren</button>
+          <label class="select compactOnly">
+            <select id="sortMobile" aria-label="Sortierung"></select>{{ icon("down") }}
+          </label>
         </div>
-      </form>
-    </section>
-
-    <section class="card">
-      <div class="section-heading list-heading">
-        <div>
-          <span class="eyebrow">Installierte Erweiterungen</span>
-          <h2>Verwaltung</h2>
-        </div>
-        <div class="filters">
-          <input id="searchInput" type="search" placeholder="Erweiterung suchen …" aria-label="Erweiterung suchen">
-          <select id="categoryFilter" aria-label="Kategorie filtern">
-            <option value="all">Alle Kategorien</option>
-            <option value="integration">Integrationen</option>
-            <option value="plugin">Frontend</option>
-            <option value="theme">Themes</option>
-            <option value="python_script">Python-Skripte</option>
-            <option value="template">Templates</option>
-            <option value="appdaemon">AppDaemon</option>
-            <option value="netdaemon">NetDaemon</option>
-          </select>
-          <select id="sourceFilter" aria-label="Installationsquelle filtern">
-            <option value="all">Alle Quellen</option>
-            <option value="hacs">Nur HACS</option>
-            <option value="local">Nur lokal</option>
-          </select>
-        </div>
+        <table aria-label="Installierte Erweiterungen">
+          <thead><tr id="columns"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" role="status">Erweiterungen werden eingelesen …</div>
       </div>
-      <div id="emptyState" class="empty-state" hidden>
-        <strong>Keine Erweiterungen gefunden</strong>
-        <span>Prüfen Sie Suchbegriff, Kategorie, Installationsquelle oder HACS-Verbindung.</span>
-      </div>
-      <div id="extensionList" class="extension-list" aria-live="polite"></div>
     </section>
+    <footer class="line"><span>HACS Erweiterungsmanager · {{ version }}</span><button class="link push" id="bridgeLink">HACS Manager Bridge</button></footer>
   </main>
-
-  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
-
-  <dialog id="confirmDialog" class="dialog">
-    <form method="dialog">
-      <h3 id="confirmTitle">Aktion bestätigen</h3>
-      <p id="confirmText"></p>
-      <div class="dialog-actions">
-        <button class="button secondary" value="cancel">Abbrechen</button>
-        <button class="button danger" id="confirmAction" value="confirm">Bestätigen</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="restartDialog" class="dialog">
-    <form method="dialog">
-      <h3>Home Assistant neu starten?</h3>
-      <p>Die Dateien wurden geändert. Ein Neustart ist erforderlich, damit Home Assistant die Änderung vollständig übernimmt.</p>
-      <div class="dialog-actions">
-        <button class="button secondary" value="later">Später</button>
-        <button class="button primary" id="restartNow" value="restart">Jetzt neu starten</button>
-      </div>
-    </form>
-  </dialog>
-
-  <div class="busy" id="busyOverlay" hidden>
-    <div class="spinner"></div>
-    <strong id="busyText">Vorgang wird ausgeführt …</strong>
+  <div id="menu" class="menu" role="group" aria-label="Erweiterungsaktionen" hidden>
+    <button data-action="details">{{ icon("info") }} Details</button>
+    <button data-action="save">{{ icon("save") }} Sichern</button>
+    <button data-action="both">{{ icon("file") }} Sichern &amp; löschen</button>
+    <button data-action="delete">{{ icon("delete") }} Löschen</button>
   </div>
-
-  <script src="static/app.js?v={{ version }}" defer></script>
+  <dialog id="admin" aria-labelledby="adminTitle">
+    <div class="line"><h2 id="adminTitle">Verwaltung</h2>{{ close() }}</div>
+    <section><h3>HACS Manager Bridge</h3><p id="bridgeText"></p>
+      <button id="installBridge" class="secondary" hidden>Bridge installieren</button>
+    </section>
+    <section><h3>Erweiterungsquellen</h3><p id="sourceMessage"></p></section>
+    <section><h3>Dashboard-Ressourcen</h3><p>Fehlende Einträge für lokale Karten mit hacs.json ergänzen.</p>
+      <button id="repair" class="secondary">Ressourcen reparieren</button>
+    </section>
+    <section><h3>App-Version {{ version }}</h3><p id="updateText">Versionsprüfung läuft …</p>
+      <button id="check" class="secondary">Auf Updates prüfen</button>
+    </section>
+  </dialog>
+  <dialog id="details" aria-labelledby="detailTitle">
+    <div class="line"><h2 id="detailTitle"></h2>{{ close() }}</div><dl></dl>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <h2 id="confirmTitle"></h2><p id="confirmText"></p>
+      <div class="actions"><button value="cancel" class="secondary" autofocus>Abbrechen</button><button id="confirmAction" value="yes" class="danger">Löschen</button></div>
+    </form>
+  </dialog>
+  <dialog id="restart" aria-labelledby="restartTitle">
+    <div class="line"><h2 id="restartTitle">Neustart erforderlich</h2>{{ close() }}</div>
+    <ul></ul>
+    <p>Ein Neustart von Home Assistant Core übernimmt die Änderungen und unterbricht laufende Automatisierungen.</p>
+    <button id="acknowledge" class="link" hidden>Bereits extern neu gestartet</button>
+    <div class="actions"><button class="secondary" data-close>Später</button><button id="restartNow" class="primary">Jetzt neu starten</button></div>
+  </dialog>
+  <dialog id="busy" aria-label="Vorgang läuft"><div class="line" role="status"><i class="spinner"></i><span></span></div></dialog>
 </body>
 </html>

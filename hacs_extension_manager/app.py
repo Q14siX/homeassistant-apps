@@ -5,6 +5,8 @@ import json
 import os
 import secrets
 import tempfile
+import threading
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
+from activation import BRIDGE, RestartQueue, activate, bridge_status, install_bridge, outcome
 from manager import APP_VERSION, ManagerError
 from resource_manager import ExtensionManager
 from supervisor import HomeAssistantClient, SupervisorError
@@ -64,7 +67,20 @@ app.config.update(
     SECRET_KEY=secrets.token_hex(32),
     JSON_AS_ASCII=False,
 )
-RESTART_REQUIRED = False
+# One Gunicorn worker. Serialize file changes, activation and the explicit restart.
+OPERATIONS = threading.RLock()
+PENDING = RestartQueue(DATA_ROOT / "restart_queue.json")
+
+
+def runtime():
+    bridge = bridge_status(HA_CLIENT, MANAGER.config_root)
+    PENDING.observe(bridge)
+    marketplace = MANAGER.hacs_status.get("pending_restart", 0)
+    return {
+        "bridge": {k: v for k, v in bridge.items() if k != "run_id"},
+        "pending": dict(PENDING.entries),
+        "restart_required": bool(PENDING.entries or marketplace),
+    }
 
 
 @app.before_request
@@ -92,7 +108,8 @@ def security_headers(response):
 
 @app.get("/")
 def index():
-    return render_template("index.html", version=APP_VERSION, csrf_token=CSRF_TOKEN)
+    return render_template("index.html", version=APP_VERSION, csrf_token=CSRF_TOKEN,
+                           max_mb=OPTIONS["max_upload_mb"])
 
 
 @app.get("/health")
@@ -102,11 +119,13 @@ def health():
 
 @app.get("/api/status")
 def status():
+    with OPERATIONS:
+        current = runtime()
     return jsonify(
         {
             "version": APP_VERSION,
             "config_root": str(CONFIG_ROOT),
-            "restart_required": RESTART_REQUIRED,
+            **current,
             "hacs": MANAGER.hacs_status,
             "max_upload_mb": OPTIONS["max_upload_mb"],
             "update": UPDATE_CHECKER.public_status(),
@@ -126,20 +145,39 @@ def check_update_status():
 
 @app.get("/api/extensions")
 def extensions():
-    items = MANAGER.scan()
-    return jsonify(
-        {
+    with OPERATIONS:
+        items = MANAGER.scan()
+        return jsonify({
             "items": [item.public() for item in items],
             "hacs": MANAGER.hacs_status,
             "count": len(items),
-        }
-    )
+            "safety_on_delete": MANAGER.create_safety_backup,
+            **runtime(),
+        })
+
+
+@app.post("/api/bridge/install")
+def setup_bridge():
+    with OPERATIONS:
+        install_bridge(HA_CLIENT, MANAGER.config_root)
+        result = outcome("bridge")
+        PENDING.record(f"custom_components/{BRIDGE}", "HACS Manager Bridge", result)
+        return jsonify({"ok": True, **result})
+
+
+@app.post("/api/backups/<filename>")
+def download_backup(filename: str):
+    target = MANAGER.safety_root / filename
+    if not filename.endswith(".zip") or target.is_symlink() or not target.is_file():
+        raise ManagerError("Sicherheitskopie nicht gefunden.")
+    return send_file(target, as_attachment=True, download_name=filename, mimetype="application/zip")
 
 
 @app.post("/api/extensions/<extension_id>/archive")
 def archive(extension_id: str):
-    extension = MANAGER.get_extension(extension_id)
-    archive_path = MANAGER.create_archive(extension)
+    with OPERATIONS:
+        extension = MANAGER.get_extension(extension_id)
+        archive_path = MANAGER.create_archive(extension)
     return send_file(
         archive_path,
         as_attachment=True,
@@ -151,55 +189,79 @@ def archive(extension_id: str):
 
 @app.post("/api/extensions/<extension_id>/delete")
 def delete(extension_id: str):
-    global RESTART_REQUIRED
-    extension = MANAGER.get_extension(extension_id)
-    result = MANAGER.delete_extension(extension)
-    RESTART_REQUIRED = True
-    return jsonify({"ok": True, "restart_required": True, **result})
+    with OPERATIONS:
+        PENDING.observe(bridge_status(HA_CLIENT, MANAGER.config_root))
+        item = MANAGER.get_extension(extension_id)
+        if item.category == "integration" and item.source == "filesystem" and HA_CLIENT.available:
+            entries = HA_CLIENT.websocket_command({"type": "config_entries/get", "domain": item.domain})
+            if not isinstance(entries, list) or entries:
+                raise ManagerError("Löschen abgebrochen. Prüfen Sie unter Geräte & Dienste, "
+                                   "ob die Integration noch eingerichtet ist.")
+        result = MANAGER.delete_extension(item)
+        if result["method"] == "marketplace":
+            # Core already refreshed discovery and reports any pending restart.
+            status = outcome("browser" if item.category == "plugin" else "uninstalled")
+            if item.category == "integration":
+                try:
+                    _, repos = HA_CLIENT.list_extension_repositories()
+                    repo = next((r for r in repos if str(r.get("id")) == item.repository_id), None)
+                    if not repo or repo.get("status") not in {"default", "pending-restart"}:
+                        status = outcome("unsupported")
+                    elif repo["status"] == "pending-restart":
+                        status = outcome("marketplace")
+                except SupervisorError:
+                    status = outcome("unsupported")
+        else:
+            status = activate(HA_CLIENT, item.category, item.domain, item.version, "delete")
+        PENDING.record(item.relative_path, item.name, status)
+        return jsonify({"ok": True, **result, **status})
 
 
 @app.post("/api/install")
 def install():
-    global RESTART_REQUIRED
     upload = request.files.get("file")
     if upload is None or not upload.filename:
         raise ManagerError("Es wurde keine ZIP-Datei ausgewählt.")
     filename = secure_filename(upload.filename)
     if not filename.lower().endswith(".zip"):
         raise ManagerError("Es sind ausschließlich ZIP-Dateien zulässig.")
-    category = request.form.get("category", "auto")
-    allowed = {"auto", "integration", "plugin", "theme", "python_script", "template", "appdaemon", "netdaemon"}
-    if category not in allowed:
-        raise ManagerError("Ungültiger Erweiterungstyp.")
-    overwrite = request.form.get("overwrite", "false").lower() in {"1", "true", "yes", "on"}
-
-    MANAGER.upload_root.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        prefix="upload-", suffix=".zip", dir=MANAGER.upload_root, delete=False
-    ) as handle:
-        temp_path = Path(handle.name)
-        upload.save(handle)
-    try:
-        result = MANAGER.install_zip(temp_path, filename, category, overwrite)
-    finally:
-        temp_path.unlink(missing_ok=True)
-    RESTART_REQUIRED = True
-    return jsonify({"ok": True, "restart_required": True, **result})
+    with tempfile.TemporaryDirectory(dir=MANAGER.upload_root) as tmp:
+        temp_path = Path(tmp) / "upload.zip"
+        upload.save(temp_path)
+        with OPERATIONS:
+            PENDING.observe(bridge_status(HA_CLIENT, MANAGER.config_root))
+            had_www = (MANAGER.config_root / "www").is_dir() and not any(
+                entry["reason"] == "www" for entry in PENDING.entries.values()
+            )
+            result = MANAGER.install_zip(temp_path, filename, category_hint="auto", overwrite=True)
+            status = activate(HA_CLIENT, result["category"], result["domain"],
+                              result["version"], "install", had_www=had_www)
+            PENDING.record(result["destination"], result["name"], status)
+            return jsonify({"ok": True, **result, **status})
 
 
 @app.post("/api/dashboard-resources/repair")
 def repair_dashboard_resources():
     """Opt-in repair of missing entries for existing locally installed cards."""
-    result = MANAGER.repair_frontend_resources()
+    with OPERATIONS:
+        result = MANAGER.repair_frontend_resources()
     return jsonify({"ok": True, **result})
 
 
 @app.post("/api/restart")
 def restart():
-    global RESTART_REQUIRED
-    result = HA_CLIENT.restart_core()
-    RESTART_REQUIRED = False
+    with OPERATIONS:
+        result = HA_CLIENT.restart_core()
+        PENDING.clear()
     return jsonify({"ok": True, "message": "Home Assistant wird neu gestartet.", "result": result})
+
+
+@app.post("/api/restart/acknowledge")
+def acknowledge_restart():
+    """For an external restart when no bridge can identify the Core process."""
+    with OPERATIONS:
+        PENDING.clear()
+        return jsonify({"ok": True})
 
 
 @app.errorhandler(ManagerError)
@@ -216,6 +278,18 @@ def too_large(_exc):
             "error": f"Die Datei ist größer als {OPTIONS['max_upload_mb']} MB.",
         }
     ), 413
+
+
+@app.errorhandler(zipfile.BadZipFile)
+def invalid_archive(exc):
+    return jsonify({"ok": False, "error": "Die ZIP-Datei ist beschädigt oder unvollständig."}), 400
+
+
+@app.errorhandler(OSError)
+def filesystem_error(exc):
+    app.logger.exception("Dateioperation fehlgeschlagen")
+    return jsonify({"ok": False, "error": "Dateioperation fehlgeschlagen. Prüfen Sie "
+                    "Speicherplatz, Berechtigungen und das App-Protokoll."}), 500
 
 
 @app.errorhandler(Exception)

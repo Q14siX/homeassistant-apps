@@ -1,0 +1,11 @@
+{
+  "title": "HACS Manager Bridge",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up HACS Manager Bridge",
+        "description": "HACS Manager can refresh the list of local integrations after installing a ZIP file. Only administrators can request this check. Code already loaded stays in memory until Home Assistant restarts."
+      }
+    }
+  }
+}

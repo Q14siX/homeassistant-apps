@@ -13,6 +13,10 @@ import websocket
 class SupervisorError(RuntimeError):
     """Raised when a Supervisor or Core API operation fails."""
 
+    def __init__(self, message: str, *, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
 
 class HomeAssistantClient:
     """Small synchronous client for the internal Supervisor proxies."""
@@ -128,7 +132,8 @@ class HomeAssistantClient:
                         raise SupervisorError(
                             error.get("message")
                             or error.get("code")
-                            or "WebSocket-Befehl fehlgeschlagen."
+                            or "WebSocket-Befehl fehlgeschlagen.",
+                            code=error.get("code"),
                         )
                     return result.get("result")
             except (OSError, websocket.WebSocketException, json.JSONDecodeError) as exc:
@@ -139,6 +144,18 @@ class HomeAssistantClient:
                         ws.close()
                     except Exception:
                         pass
+
+    def list_extension_repositories(self) -> tuple[str, list[dict[str, Any]]]:
+        """Prefer Core's Marketplace. Only older installations need the HACS command."""
+        try:
+            result = self.websocket_command({"type": "marketplace/repositories/list"})
+        except SupervisorError as exc:
+            if exc.code != "unknown_command":
+                raise
+            return "hacs", self.list_hacs_repositories()
+        if not isinstance(result, list):
+            raise SupervisorError("Der Marketplace lieferte keine Repository-Liste.")
+        return "marketplace", [item for item in result if isinstance(item, dict)]
 
     def list_hacs_repositories(self) -> list[dict[str, Any]]:
         result = self.websocket_command({"type": "hacs/repositories/list"})
@@ -188,4 +205,10 @@ class HomeAssistantClient:
     def remove_hacs_repository(self, repository_id: str) -> None:
         self.websocket_command(
             {"type": "hacs/repository/remove", "repository": str(repository_id)}
+        )
+
+    def uninstall_marketplace_repository(self, repository_id: str) -> None:
+        """Let Core check whether the repository is still in use."""
+        self.websocket_command(
+            {"type": "marketplace/repository/uninstall", "repository": str(repository_id)}
         )

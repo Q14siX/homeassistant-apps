@@ -1,8 +1,8 @@
 name: "HACS Erweiterungsmanager"
-version: "20261208.171100"
+version: "20261217.102021"
 slug: "hacs_extension_manager"
 description: >-
-  HACS-Erweiterungen verwalten und lokale Dashboard-Ressourcen automatisch registrieren.
+  Marketplace, HACS und lokale ZIPs mit optionaler Neustartprüfung verwalten.
 url: "https://github.com/Q14siX/homeassistant-apps/tree/main/hacs_extension_manager"
 startup: application
 boot: auto

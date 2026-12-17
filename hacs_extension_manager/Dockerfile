@@ -27,7 +27,8 @@ ENV PATH="/opt/venv/bin:${PATH}" \
     APP_DATA=/data
 
 WORKDIR /app
-COPY app.py manager.py resource_manager.py frontend_resources.py supervisor.py update_checker.py ./
+COPY app.py activation.py manager.py resource_manager.py frontend_resources.py supervisor.py update_checker.py ./
+COPY companion ./companion
 COPY templates ./templates
 COPY static ./static
 COPY run.sh /run.sh

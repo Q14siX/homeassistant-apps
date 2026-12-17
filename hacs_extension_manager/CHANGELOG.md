@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 20261217.102021 – Neue Oberfläche und Neustartprüfung
+
+- Die neue Tabelle unterstützt Live-Suche, Quellen- und Kategoriefilter, sechs Sortierspalten und ein Menü pro Zeile. Auf kleinen Bildschirmen sind alle Sortierfelder über die kompakte Auswahl verfügbar.
+- Tag- und Nachtansicht folgen dem System.
+- ZIPs werden automatisch erkannt und vorhandene Versionen nach einer Sicherung ersetzt. Der Upload benötigt keine Typauswahl oder Überschreibfreigabe.
+- Wiederherstellungen prüfen das Ziel und die Prüfsumme. Fehler bei der Registrierung einer Dashboard-Karte führen zur Rücknahme des Austauschs.
+- Der Manager liest den Marketplace aus und unterstützt ältere HACS-Installationen. Eine abgelehnte Deinstallation über die Schnittstelle führt zum Abbruch.
+- Die optionale HACS Manager Bridge meldet, ob neue Integrationen zur Einrichtung bereitstehen. Für bereits geladenen Python-Code bleibt der Neustart erforderlich.
+- Neustarthinweise werden gesammelt. Themes, Templates und Python-Skripte nutzen die jeweiligen Aktionen zum Neuladen.
+
 ## 20261208.171100 – automatische Dashboard-Ressourcen
 - Registriert lokal aus ZIP installierte Dashboard-Karten über Home Assistants Lovelace-WebSocket-API.
 - Erkennt JavaScript/CSS im Hauptordner und dist/ mit hacs.json.

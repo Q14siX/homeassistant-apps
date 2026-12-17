@@ -1,9 +1,7 @@
 """Compatible ZIP extension manager with Lovelace resource registration."""
 from __future__ import annotations
 
-import os
 import re
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +11,7 @@ from frontend_resources import (
     register_dashboard_resource,
     unregister_dashboard_resources,
 )
-from manager import APP_VERSION, CATEGORY_LABELS, ExtensionManager as BaseExtensionManager, ManagerError
+from manager import ExtensionManager as BaseExtensionManager, InstallCandidate, ManagerError
 
 
 class ExtensionManager(BaseExtensionManager):
@@ -36,92 +34,29 @@ class ExtensionManager(BaseExtensionManager):
         candidate.destination_relative = f"www/community/{slug}"
         return candidate
 
-    def install_zip(
-        self,
-        zip_path: Path,
-        original_name: str,
-        category_hint: str = "auto",
-        overwrite: bool = False,
-    ) -> dict[str, Any]:
-        if zip_path.stat().st_size > self.max_upload_bytes:
-            raise ManagerError("Die ZIP-Datei überschreitet die konfigurierte Maximalgröße.")
-        with self._lock, tempfile.TemporaryDirectory(prefix="hacs-ext-") as temp_name:
-            temp_root = Path(temp_name)
-            extract_root = temp_root / "extracted"
-            extract_root.mkdir()
-            self._safe_extract(zip_path, extract_root)
-            self._cleanup_extracted(extract_root)
-            candidate = self._detect_candidate(extract_root, original_name, category_hint)
-            destination = self._path_from_relative(candidate.destination_relative)
-
-            previous_backup: Path | None = None
-            if destination.exists():
-                if not overwrite:
-                    raise ManagerError(
-                        f"Das Ziel '{candidate.destination_relative}' existiert bereits. "
-                        "Aktivieren Sie 'Vorhandene Erweiterung ersetzen'."
-                    )
-                existing = self._extension_for_destination(candidate, destination)
-                previous_backup = self.create_archive(existing, self.safety_root)
-
-            staging = destination.parent / f".{destination.name}.installing-{os.getpid()}"
-            rollback = destination.parent / f".{destination.name}.rollback-{os.getpid()}"
-            self._remove_path(staging, missing_ok=True)
-            self._remove_path(rollback, missing_ok=True)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            resource = None
-            committed = False
+    def _validate_staged(self, candidate: InstallCandidate, staging: Path) -> None:
+        super()._validate_staged(candidate, staging)
+        if candidate.category == "plugin":
             try:
-                self._copy_candidate(candidate, staging)
-                self._validate_staged(candidate, staging)
-                if candidate.category == "plugin":
-                    # Validate the entrypoint before replacing any old version.
-                    entry_file(staging)
-                if destination.exists():
-                    destination.rename(rollback)
-                staging.rename(destination)
-                committed = True
-                if candidate.category == "plugin":
-                    resource = register_dashboard_resource(
-                        self.ha_client, destination, self.config_root
-                    )
-            except Exception as exc:
-                self._remove_path(staging, missing_ok=True)
-                if committed:
-                    self._remove_path(destination, missing_ok=True)
-                if rollback.exists():
-                    rollback.rename(destination)
-                if isinstance(exc, DashboardResourceError):
-                    raise ManagerError(
-                        "Installation abgebrochen, bisherige Dateien wiederhergestellt: " + str(exc)
-                    ) from exc
-                raise
+                new_entry = entry_file(staging)
+                installed = self.config_root / candidate.destination_relative
+                if installed.exists() and entry_file(installed).name != new_entry.name:
+                    raise ManagerError("Der Name der Dashboard-Ressource stimmt nicht überein.")
+            except DashboardResourceError as exc:
+                raise ManagerError(str(exc)) from exc
 
-            cleanup_warning = ""
-            try:
-                self._remove_path(rollback, missing_ok=True)
-            except OSError as exc:
-                cleanup_warning = f"Temporäre Sicherheitskopie konnte nicht bereinigt werden: {exc}"
-
-            return {
-                "installed": True,
-                "category": candidate.category,
-                "category_label": CATEGORY_LABELS.get(candidate.category, candidate.category),
-                "name": candidate.name,
-                "version": candidate.version,
-                "destination": candidate.destination_relative,
-                "replaced": bool(previous_backup),
-                "safety_archive": str(previous_backup) if previous_backup else "",
-                "resource_registration": resource,
-                "warning": cleanup_warning,
-                "hacs_tracking_note": (
-                    "Lokal aus ZIP installiert. HACS/Marketplace führt das Paket nicht "
-                    "als selbst heruntergeladene Erweiterung."
-                ),
-            }
+    def _register_install(
+        self, candidate: InstallCandidate, destination: Path
+    ) -> dict[str, str] | None:
+        if candidate.category != "plugin":
+            return None
+        try:
+            return register_dashboard_resource(self.ha_client, destination, self.config_root)
+        except DashboardResourceError as exc:
+            raise ManagerError("Installation abgebrochen: " + str(exc)) from exc
 
     def delete_extension(self, extension):
-        if extension.category != "plugin" or extension.source == "hacs":
+        if extension.category != "plugin" or extension.source in {"hacs", "marketplace"}:
             return super().delete_extension(extension)
         with self._lock:
             try:
@@ -149,7 +84,7 @@ class ExtensionManager(BaseExtensionManager):
         results = []
         with self._lock:
             for extension in self.scan():
-                if extension.category != "plugin" or extension.source == "hacs":
+                if extension.category != "plugin" or extension.source in {"hacs", "marketplace"}:
                     continue
                 path = Path(extension.path)
                 if not path.is_dir() or not (path / "hacs.json").is_file():
