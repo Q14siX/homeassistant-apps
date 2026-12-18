@@ -14,7 +14,7 @@ Lokale App für Home Assistant OS mit Supervisor auf aarch64 oder amd64. Die gle
 
 ### Dateiinhalt oder Entitätsverlauf
 
-Wähle im Profil eine Entität der Integration **Datei**, etwa `notify.file`. **Entitätsverlauf** exportiert die Recorder-Zustände. **Dateiinhalt** liest das Zählerprotokoll des Blueprints. Bei einem vorhandenen Profil öffnest du **Quelle ändern**. Bestehende Profile behalten zunächst den Entitätsverlauf.
+Wähle im Profil eine Entität der Integration **Datei**, etwa `notify.file`. **Entitätsverlauf** exportiert die Recorder-Zustände. **Dateiinhalt** liest die Zählerstände direkt aus der zugeordneten CSV-Datei. Bei einem vorhandenen Profil öffnest du **Quelle ändern**. Bestehende Profile behalten zunächst den Entitätsverlauf.
 
 Wähle Zeitraum und Format. Mit **Vorschau laden** siehst du die letzten 50 passenden Zeilen. Der Download enthält alle Treffer. Die Zeitfilter verwenden den Erfassungszeitpunkt in der Home-Assistant-Zeitzone, einschließlich der angegebenen Endsekunde. Bei der Zeitumstellung sind doppelte Ortszeiten ohne UTC-Versatz nicht eindeutig. Testläufe kannst du ausschließen. Fehlende Werte bleiben leer. Die App überspringt Protokollzeilen und meldet die Anzahl ungültiger Zeilen. Für eine Datei verwendest du ein eigenes Profil. Die Auswahl von Dateiinhalt ersetzt weitere Entitäten in diesem Profil.
 
