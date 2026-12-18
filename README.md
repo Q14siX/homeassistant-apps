@@ -27,7 +27,7 @@ https://github.com/Q14siX/homeassistant-apps
 
 | App | Funktionen |
 | --- | --- |
-| [Datenexport](./datenexport/) | Speichere Entitäten, Zeitraum und Dateiformat als Profil. Lade den Verlauf mit Zeitstempeln per Klick als **CSV oder JSON** herunter. |
+| [Datenexport](./datenexport/) | Speichere Entitäten, Zeitraum und Dateiformat als Profil. Exportiere Verlauf oder CSV-Zählerstände als **XLSX, CSV oder JSON**. [Berechtigungen](./datenexport/README.md#berechtigungen) |
 | [Gotify Server](./gotify/) | Betreibe deinen eigenen Push-Server mit dauerhaftem Datenspeicher. Öffne die Weboberfläche über die Seitenleiste und konfiguriere Datenbank, Sicherheit und Netzwerk. |
 | [HACS Erweiterungsmanager](./hacs_extension_manager/) | Installiere und entferne HACS-Erweiterungen über die Ingress-Weboberfläche. Erstelle Sicherungen und stelle sie bei Bedarf wieder her. Nur für Administratoren. |
 | [Import / Export Helfer](./import_export_helfer/) | Sichere einzelne Home-Assistant-Elemente wie Helfer und YAML-Konfigurationen und stelle sie bei Bedarf wieder her. |
@@ -36,7 +36,9 @@ https://github.com/Q14siX/homeassistant-apps
 
 Lege für deinen Stromzähler ein Profil mit **Vormonat** und **CSV** an. Beim nächsten Klick auf **Herunterladen** berechnet die App den letzten vollständigen Kalendermonat neu. Du kannst auch die **letzten X Tage**, einen festen Zeitraum oder **alle verfügbaren Daten** wählen.
 
-Der Export umfasst nur die noch im Recorder gespeicherten Verlaufseinträge. Langzeitstatistiken sind ausgenommen. [Installation und Bedienung](./datenexport/DOCS.md)
+**Berechtigungen für Datenexport** · Die App erhält Administratorrechte für die Core-API und schreibgeschützten Zugriff auf das gesamte Home-Assistant-Konfigurationsverzeichnis. [Zweck und Umfang der Berechtigungen](./datenexport/README.md#berechtigungen)
+
+Für den Entitätsverlauf gilt die Recorder-Aufbewahrung. Dateiprofile lesen die in der CSV gespeicherten Zählerstände. Langzeitstatistiken sind ausgenommen. [Installation und Bedienung](./datenexport/DOCS.md)
 
 ---
 
@@ -65,7 +67,7 @@ https://github.com/Q14siX/homeassistant-apps
 
 | App | Features |
 | --- | --- |
-| [Datenexport](./datenexport/) | Save entities, a time range and a file format as a profile. Download timestamped history as **CSV or JSON** with one click. |
+| [Datenexport](./datenexport/) | Save entities, a time range and a file format as a profile. Export history or CSV meter readings as **XLSX, CSV or JSON**. [Permissions](./datenexport/README.md#permissions) |
 | [Gotify Server](./gotify/) | Host your own push notification server with persistent storage. Open the web interface from the sidebar and configure the database, security and networking. |
 | [HACS Erweiterungsmanager](./hacs_extension_manager/) | Install, back up, remove and restore HACS extensions through the Ingress web interface. Administrators only. |
 | [Import / Export Helfer](./import_export_helfer/) | Back up and restore individual Home Assistant items such as helpers and YAML configurations. |
@@ -74,4 +76,6 @@ https://github.com/Q14siX/homeassistant-apps
 
 Create a profile for your electricity meter and select **Vormonat** (previous month) and **CSV**. Each time you click **Herunterladen** (download), the app calculates the previous calendar month. You can also select the **last X days**, a fixed date range or **all available data**.
 
-Exports include only history entries still available in Recorder. Long-term statistics are excluded. [Setup and usage guide in German](./datenexport/DOCS.md)
+**Datenexport permissions** · The app receives administrator access to the Core API and read-only access to the entire Home Assistant configuration directory. [Permission details](./datenexport/README.md#permissions)
+
+Recorder retention applies to entity history. File profiles read the meter readings stored in the CSV. Long-term statistics are excluded. [Setup and usage guide in German](./datenexport/DOCS.md)

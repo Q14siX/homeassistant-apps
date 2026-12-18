@@ -4,13 +4,28 @@
   <img src="https://raw.githubusercontent.com/Q14siX/homeassistant-apps/main/datenexport/logo.png" alt="Datenexport" width="300" />
 </p>
 
-[Deutsch](#deutsch) · [English](#english) · [Änderungen / Changelog](./CHANGELOG.md)
+[Deutsch](#deutsch) · [Berechtigungen](#berechtigungen) · [English](#english) · [Permissions](#permissions) · [Änderungen / Changelog](./CHANGELOG.md)
 
 ## Deutsch
 
 Mit **Datenexport** lädst du den Verlauf ausgewählter Home-Assistant-Entitäten als **Excel (XLSX), CSV oder JSON** herunter. Speichere Entitäten, Zeitraum und Format einmal als Profil. Danach genügt ein Klick auf **Herunterladen**.
 
 Für eine monatliche Stromauswertung kannst du beispielsweise den Zählerstand und den Verbrauch in einem Profil zusammenfassen. Wählst du **Vormonat**, enthält ein Download im Januar die verfügbaren Einträge vom 1. bis 31. Dezember. Im Februar erfasst dasselbe Profil den Januar.
+
+### Berechtigungen
+
+**Vor der Installation oder einem Update:** Datenexport erhält über die Core-API Administratorrechte und kann das gesamte Home-Assistant-Konfigurationsverzeichnis lesen. Diese Rechte gelten auch dann, wenn du nur ein einzelnes Profil oder ausschließlich den Entitätsverlauf nutzt.
+
+| Zugriff | Wofür die App ihn verwendet |
+| --- | --- |
+| Core-API mit Administratorrechten (`homeassistant_api: true`) | Die App fragt über den Supervisor Zeitzone, Entitäten, Register und Verlauf ab. Der aktuelle Code nutzt Leseabfragen. Die API-Berechtigung selbst erlaubt auch Änderungen. |
+| Konfigurationsverzeichnis (`homeassistant_config`, `read_only: true`) | Die App sieht den gesamten Ordner `/config` unter `/homeassistant`. Sie liest die Dateizuordnung und die ausgewählte CSV. Über diesen Verzeichniszugriff kann sie keine Dateien ändern. |
+| Weboberfläche (`ingress: true`, `panel_admin: true`) | Home Assistant öffnet die App über Ingress. Der Seitenleisteneintrag erscheint nur für Administratoren. Die App veröffentlicht keinen eigenen Netzwerkport. |
+| Eigener App-Speicher (`/data`) | Die App speichert gemeinsame Profile in `profiles.json` und erstellt vorübergehend Exportdateien. |
+
+**Vertrauliche Daten:** Für die automatische Dateizuordnung liest die App die interne Datei `.storage/core.config_entries` lokal ein. Sie kann Zugangsdaten anderer Integrationen enthalten. Die App überträgt diese Datei weder an den Browser noch in das Exportprofil. Gewähre nur vertrauenswürdigen Personen Zugriff auf die App.
+
+Die [App-Konfiguration](./config.yaml) legt die Berechtigungen fest. Du musst keinen persönlichen API-Schlüssel hinterlegen.
 
 ### Dateiinhalt oder Entitätsverlauf
 
@@ -20,7 +35,7 @@ Wähle Zeitraum und Format. Mit **Vorschau laden** siehst du die letzten 50 pass
 
 Unterstützt werden UTF-8-CSV-Dateien unter `/config` mit Semikolon und fünf oder sechs Spalten (Erfassung, Sensor-ID, Wert, Einheit, optional letzte Sensormeldung, Status). Versteckte Pfade und symbolische Links sind ausgeschlossen. Die Quelldatei bleibt unverändert.
 
-**Zugriff:** Die App erhält Lesezugriff auf das ganze Home-Assistant-Konfigurationsverzeichnis. Sie ordnet die Entität über das Register dem Eintrag der Datei-Integration in `.storage/core.config_entries` zu. Diese interne Datei kann Zugangsdaten anderer Integrationen enthalten. Sie wird lokal eingelesen und weder an den Browser übertragen noch ins Profil kopiert. Die Zuordnung wird vor jedem Export geprüft. Bei geänderten internen Formaten kann eine Anpassung nötig sein. Bei einer neu angelegten Entität das Profil prüfen und erneut speichern.
+Prüfe das Profil nach dem erneuten Anlegen einer Datei-Entität und speichere es erneut. Änderungen am internen Konfigurationsformat von Home Assistant können eine Anpassung der App erfordern.
 
 ### Installation
 
@@ -81,9 +96,7 @@ CSV und XLSX lassen Sekundenbruchteile weg. JSON behält die ursprüngliche Gena
 
 Prüfe vor einer Monatsauswertung in **Verlauf**, ob die benötigten Einträge noch vorhanden sind. Ein erfolgreicher Download allein belegt keine lückenlose Aufzeichnung. Beim Stromzähler sind die exportierten Zählerstände einzelne Ablesungen. Die App berechnet daraus keinen Monatsverbrauch.
 
-### Speicherung und Zugriff
-
-Die App verwendet Home Assistant Ingress und liest Konfiguration, Entitäten und Verlauf über den Supervisor mit administrativen Core-Rechten. Beschränke den Zugriff auf vertrauenswürdige Administratoren. Du brauchst weder einen persönlichen API-Schlüssel noch einen externen Port.
+### Speicherung
 
 Die Profile liegen gemeinsam unter `/data/profiles.json` im Datenbereich der App. Sie bleiben bei Neustarts und regulären Updates erhalten. Sichere die App vor einer Deinstallation. Die Exportdatei wird vorübergehend auf dem Server erstellt und nach der Übertragung entfernt. Bewahre heruntergeladene Dateien geschützt auf, besonders wenn sie Standort- oder Anwesenheitsdaten enthalten.
 
@@ -105,11 +118,26 @@ Die Profile liegen gemeinsam unter `/data/profiles.json` im Datenbereich der App
 
 For example, create a profile for your electricity meter and consumption sensor. With **Vormonat** (Previous month), a download in January includes available records from December 1 through December 31. In February, the same profile covers January.
 
+### Permissions
+
+**Before installing or updating:** Datenexport has administrator access to the Core API and read access to the entire Home Assistant configuration directory. These permissions apply even if you only use one profile or export entity history.
+
+| Access | What the app uses it for |
+| --- | --- |
+| Core API with administrator privileges (`homeassistant_api: true`) | The app queries the time zone, entities, registry and history through Supervisor. The current code uses read operations. The permission also allows changes. |
+| Configuration directory (`homeassistant_config`, `read_only: true`) | The app sees all of `/config` at `/homeassistant`. It reads the file mapping and selected CSV. It cannot change files through this mount. |
+| Web interface (`ingress: true`, `panel_admin: true`) | Home Assistant opens the app through Ingress. Only administrators see the sidebar entry. The app publishes no separate network port. |
+| App storage (`/data`) | The app writes shared profiles to `profiles.json` and creates temporary export files. |
+
+**Sensitive information:** To resolve the selected file, the app reads `.storage/core.config_entries` locally. This internal file can contain credentials for other integrations. The app does not send the file to the browser or copy it into export profiles. Only grant access to people you trust.
+
+The [app configuration](./config.yaml) declares the permissions. No personal API key is required.
+
 ### File contents or entity history
 
 Select a File entity and choose **Dateiinhalt** for the meter CSV or **Entitätsverlauf** for Recorder states. Existing profiles keep their history mode until changed via **Quelle ändern**. Use one profile per file. Select the time range and format, optionally exclude test rows and preview the last 50 matches. Downloads include all matching readings by capture time. Local times during the autumn clock change can be ambiguous.
 
-The app mounts the entire Home Assistant configuration directory read-only. It uses the registry and the internal `.storage/core.config_entries` file, which may contain credentials, to resolve the actual file locally. Configuration contents are not sent to the browser. Internal format changes may require updates. Only semicolon-delimited UTF-8 meter logs with five or six fields under `/config` are supported. Hidden paths and symlinks are excluded.
+Internal format changes may require updates. Only semicolon-delimited UTF-8 meter logs with five or six fields under `/config` are supported. Hidden paths and symlinks are excluded.
 
 ### Installation and requirements
 
@@ -172,9 +200,7 @@ CSV and XLSX omit fractional seconds. JSON retains the original precision. The a
 
 Before using a monthly export, check **History** for the relevant dates. A successful download can still contain gaps. Electricity meter readings are individual observations. The app does not calculate monthly consumption from them.
 
-### Storage and access
-
-The app uses Home Assistant Ingress and reads configuration, entities and history through Supervisor with administrative Core permissions. Restrict access to trusted administrators. No personal API key or external port is required.
+### Storage
 
 Profiles are shared and stored in `/data/profiles.json` inside the app. They survive restarts and regular updates. Back up the app before uninstalling it. The server creates a temporary export file and removes it after transfer. Keep downloaded files private, especially if they include location or occupancy data.
 
