@@ -62,6 +62,8 @@ Klicke auf einen Spaltenkopf, um die Tabelle zu sortieren. Ein zweiter Klick keh
 4. Prüfe mit **Nur Auswahl** die markierten Entitäten und klicke auf **Profil speichern**.
 5. Klicke beim Profil auf **Herunterladen**. Für einen späteren Export mit aktuellen Daten klicke erneut auf diesen Button.
 
+Dateinamen folgen für beide Quellen dem Muster `Profilname_YYYYMMDD.hhmmss.Endung`, zum Beispiel `Tibber_20261218.120506.xlsx`. Maßgeblich ist der Exportstart in der Zeitzone von Home Assistant.
+
 **Datei erneut laden** lädt dieselbe bereits erzeugte Datei noch einmal herunter. Über **Bearbeiten** kannst du ein Profil ändern oder nach Bestätigung löschen.
 
 ### Welcher Zeitraum passt?
@@ -167,6 +169,8 @@ The app interface is in German. The steps below use the labels you will see on s
 3. Optionally choose an **Integration** such as Tibber. The list filters by name, entity ID and integration as you type. Click a row or checkbox to select an entity. Your selections persist across searches.
 4. Click **Nur Auswahl** (Selected only) to review the list, then **Profil speichern** (Save profile).
 5. Click **Herunterladen** (Download) on the profile. Click it again later to generate a fresh export.
+
+Both sources use `ProfileName_YYYYMMDD.hhmmss.extension`, for example `Tibber_20261218.120506.xlsx`. The timestamp records the start of the export in the Home Assistant time zone.
 
 **Datei erneut laden** downloads the same file again. Use **Bearbeiten** (Edit) to change a profile or **Löschen** (Delete) to remove it after confirmation.
 

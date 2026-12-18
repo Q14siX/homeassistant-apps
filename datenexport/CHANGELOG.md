@@ -1,5 +1,15 @@
 # Änderungen
 
+## 20261218.122616
+
+### Deutsch
+
+Dateinamen folgen für beide Quellen dem Muster `Profilname_YYYYMMDD.hhmmss.Endung`, zum Beispiel `Tibber_20261218.120506.xlsx`. Maßgeblich ist der Exportstart in der Zeitzone von Home Assistant.
+
+### English
+
+Both sources use `ProfileName_YYYYMMDD.hhmmss.extension`, for example `Tibber_20261218.120506.xlsx`. The timestamp records the start of the export in the Home Assistant time zone.
+
 ## 20261218.121749
 
 ### Deutsch

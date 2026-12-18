@@ -24,6 +24,8 @@ Unterstützt werden UTF-8-CSV-Dateien unter `/config` mit Semikolon und fünf od
 
 ## Profile
 
+Dateinamen folgen für beide Quellen dem Muster `Profilname_YYYYMMDD.hhmmss.Endung`, zum Beispiel `Tibber_20261218.120506.xlsx`. Maßgeblich ist der Exportstart in der Zeitzone von Home Assistant.
+
 „Neues Profil“ wählen, Namen vergeben und einen Zeitraum festlegen. Beispielsweise „Tibber Strom“ mit „Vormonat“ und CSV. Zählerstand und Verbrauch über die Suche einzeln auswählen. „Nur Auswahl“ zeigt die markierten Entitäten. „Profil speichern“ drücken. Ein Klick auf „Herunterladen“ erzeugt die Datei jeweils neu.
 
 Vormonat umfasst den kompletten vorherigen Kalendermonat. Gestern umfasst den vorherigen Kalendertag, auch bei Zeitumstellung. Heute und laufender Monat enden in der aktuellen Sekunde. Die letzten 24 Stunden und 7 Tage sind gleitende Zeiträume. Feste Zeiten gelten in der angezeigten Home-Assistant-Zeitzone inklusive der letzten Sekunde. Bei doppelt vorkommenden Uhrzeiten im Herbst gilt das erste Vorkommen.
@@ -41,7 +43,7 @@ Zugriff nur über Home Assistant Ingress. Die App verwendet den Supervisor-Zugan
 ## Variable Zeiträume
 
 - „Letzte X Tage“ speichert eine positive ganze Tageszahl, etwa 14, 30 oder 90. Die letzten 30 Tage entsprechen 720 Stunden bis zur aktuellen Sekunde, auch bei einer Zeitumstellung.
-- „Alle verfügbaren Daten“ fragt für die ausgewählten Entitäten den gesamten verfügbaren Verlauf bis jetzt ab. Der Dateiname beginnt nach dem Profilnamen mit dem Zeitpunkt des ersten gefundenen Eintrags. Es gibt keine feste Grenze von 30 oder 90 Tagen. Der Recorder bestimmt, wie weit die Daten zurückreichen.
+- „Alle verfügbaren Daten“ fragt für die ausgewählten Entitäten den gesamten verfügbaren Verlauf bis jetzt ab. Es gibt keine feste Grenze von 30 oder 90 Tagen. Der Recorder bestimmt, wie weit die Daten zurückreichen.
 - Unter „Bearbeiten“ lässt sich der Zeitraum jederzeit ändern. Bei der Aktualisierung einer bereits installierten App den Ordner ersetzen, im App-Store nach Updates suchen und aktualisieren. Die App dabei nicht deinstallieren.
 
 ## Tabellen und Filter

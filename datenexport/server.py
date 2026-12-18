@@ -227,9 +227,19 @@ class Excel:
                 self.sheet.write_string(pos,col,v)
 
 
+def download_name(profile, zone):
+    """Use the Home Assistant clock and encode Unicode for the HTTP header."""
+    from urllib.parse import quote
+    stamp = datetime.now(zone).strftime('%Y%m%d.%H%M%S')
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', '_', profile['name']).strip(' .') or 'Export'
+    name = name.encode('utf-8')[:230].decode('utf-8', 'ignore')
+    return quote(f"{name}_{stamp}.{profile['format']}", safe='()')
+
+
 def export(p,zone):
     import xlsxwriter
     from contextlib import ExitStack
+    filename = download_name(p,zone)
     start,end = bounds(p,zone)
     fmt = p['format']
     out = (tempfile.TemporaryFile(mode='w+b',dir=DB.parent) if fmt=='xlsx' else
@@ -246,11 +256,8 @@ def export(p,zone):
             else:
                 out.write('[')
             count,seen = 0,set()
-            first = None
             for rows in chunks(start,end,p['ids']):
                 for stamp,s in rows:
-                    if first is None:
-                        first = stamp
                     seen.add(s['entity_id'])
                     if fmt=='csv':
                         writer.writerow(csv_row(tabular(stamp,s,zone)))
@@ -269,13 +276,9 @@ def export(p,zone):
                 excel.finish()
             elif fmt=='json':
                 out.write(']')
-        if p['period']=='all':
-            start = first
-        name = re.sub('[^a-zA-Z0-9_-]+','_',p['name']).strip('_') or 'Export'
-        dates = '_'.join(d.astimezone(zone).strftime('%Y%m%d-%H%M%S') for d in (start,end-SEC))
         out.flush()
         out.seek(0)
-        return out, {'X-File':name+'_'+dates+'.'+fmt,
+        return out, {'X-File':filename,
             'X-Count':str(count),'X-Missing':str(len(p['ids'])-len(seen))}
     except Exception:
         out.close()
@@ -396,6 +399,7 @@ def meter_export(d):
         return dict(stats,rows=list(reversed(preview)))
     if fmt not in MIME:
         raise Invalid('Dateiformat prüfen.')
+    filename = download_name(d,d['zone'])
     binary=fmt=='xlsx'
     out=tempfile.TemporaryFile(dir=DB.parent,**({} if binary else dict(mode='w+',encoding='utf-8',newline='')))
     try:
@@ -447,7 +451,7 @@ def meter_export(d):
                 out.write(']')
         out.flush()
         out.seek(0)
-        return out,{'X-File':'Zaehlerstaende_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'.'+fmt,
+        return out,{'X-File':filename,
                     'X-Count':str(stats['count']),'X-Invalid':str(stats['invalid'])}
     except Exception:
         out.close()

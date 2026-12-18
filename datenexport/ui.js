@@ -121,7 +121,15 @@ function draw(){
 $('query').oninput=draw;
 $('sortMobile').onchange=()=>sortBy('profiles',$('sortMobile').value,1);
 $('direction').onclick=()=>sortBy('profiles',order.profiles.key);
+let homeZone;
+function fallbackName(p,started){
+ const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:homeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const t=Object.fromEntries(clock.formatToParts(started).map(x=>[x.type,x.value]));
+ const name=p.name.replace(/[<>:"\/\\|?*\x00-\x1f\x7f]/g,'_').replace(/^[ .]+|[ .]+$/g,'')||'Export';
+ return name+'_'+t.year+t.month+t.day+'.'+t.hour+t.minute+t.second+'.'+p.format;
+}
 async function run(p){
+ const started=new Date();
  lock(true);
  status('Export läuft · '+p.name);window.scrollTo(0,0);
  try{
@@ -130,7 +138,7 @@ async function run(p){
   const missing=Number(r.headers.get('X-Missing'));
   status(p.name+' · '+(r.headers.has('X-Count')?r.headers.get('X-Count')+' Einträge.':'Export erstellt.')+(missing?' Ohne Einträge: '+missing+' von '+p.ids.length+'. ':' '));
   if(Number(r.headers.get('X-Invalid')))$('status').append('Ungültige Zeilen übersprungen: '+r.headers.get('X-Invalid')+'. ');
-  const a=make('a','Datei erneut laden');url=URL.createObjectURL(await r.blob());a.href=url;a.download=r.headers.get('X-File')||'Datenexport.'+p.format;$('status').append(a);a.click()
+  const a=make('a','Datei erneut laden');url=URL.createObjectURL(await r.blob());a.href=url;a.download=decodeURIComponent(r.headers.get('X-File')||'')||fallbackName(p,started);$('status').append(a);a.click()
  }catch(e){status(e.message)}finally{lock(false)}
 }
 function editor(p={}){
@@ -222,6 +230,7 @@ $('edit').onsubmit=e=>{e.preventDefault();save(false)};
 request('init').then(r=>r.json()).then(data=>{
  profiles=data.profiles;entities=data.entities;platforms=data.platforms||{};
  $('registryHint').hidden=!!data.platforms;$('integration').disabled=!data.platforms;
+ homeZone=data.zone;
  $('zone').textContent='Zeitzone · '+data.zone;
  $('new').disabled=false;status('');cards()
 }).catch(e=>status(e.message));
