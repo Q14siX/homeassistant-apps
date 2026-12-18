@@ -1,5 +1,17 @@
 # Änderungen
 
+## 20261218.095904
+
+### Deutsch
+
+- Excel (XLSX) als Standard für neue Profile. Datum und Uhrzeit stehen in echten Excel-Datumszellen.
+- CSV verwendet nun TT.MM.JJJJ hh:mm:ss für Ortszeit und UTC. Der UTC-Versatz steht in einer eigenen Spalte am Ende. Bestehende Profile behalten ihr Format.
+
+### English
+
+- New profiles default to Excel (XLSX) with native date and time cells.
+- CSV now uses DD.MM.YYYY hh:mm:ss for local and UTC timestamps, with a separate UTC offset column at the end. Existing profiles keep their format.
+
 ## 20261218.094244
 
 ### Deutsch

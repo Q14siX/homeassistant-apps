@@ -112,7 +112,7 @@ def change(data, zone):
             if not isinstance(ids,list) or not ids or not all(isinstance(i,str) and re.fullmatch(r'[a-z0-9_]+\.[a-z0-9_]+',i) for i in ids):
                 raise Invalid('Bitte Entitäten auswählen.')
             name = data.get('name','').strip()
-            if not name or len(name)>80 or data.get('format') not in ('csv','json') or data.get('period') not in PERIODS:
+            if not name or len(name)>80 or data.get('format') not in MIME or data.get('period') not in PERIODS:
                 raise Invalid('Bitte Name, Zeitraum und Format prüfen.')
             if any(i['name'].casefold()==name.casefold() and i!=old for i in items):
                 raise Invalid('Dieser Profilname ist bereits vergeben.')
@@ -166,49 +166,114 @@ def chunks(t, stop, ids):
     yield from chunks(mid,stop,ids)
 
 
-def export(p,zone):
-    start,end = bounds(p,zone)
-    iscsv = p['format']=='csv'
-    out = tempfile.TemporaryFile(mode='w+', encoding='utf-8', newline='',dir=DB.parent)
-    writer = csv.writer(out,delimiter=';')
-    if iscsv:
-        out.write('\ufeff')
-        writer.writerow(['Ortszeit','Zeitstempel UTC','Entitäts-ID','Name','Wert','Einheit'])
-    else:
-        out.write('[')
-    count,seen = 0,set()
-    first = None
-    for rows in chunks(start,end,p['ids']):
-        for stamp,s in rows:
-            if first is None:
-                first = stamp
-            seen.add(s['entity_id'])
-            if iscsv:
-                a = s.get('attributes') or {}
-                v = str(s['state'])
-                writer.writerow([stamp.astimezone(zone).isoformat(' '),stamp.astimezone(UTC).isoformat(),
-                                 s['entity_id'],safe(a.get('friendly_name')),
-                                 v.replace('.',',') if re.fullmatch(r'-?\d+(?:\.\d+)?',v) else safe(v),
-                                 safe(a.get('unit_of_measurement'))])
+XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+MIME = {'csv':'text/csv', 'xlsx':XLSX, 'json':'application/json'}
+HEADERS = ['Ortszeit','Zeitstempel UTC','Entitäts-ID','Name','Wert','Einheit','UTC-Versatz']
+DISPLAY = '%d.%m.%Y %H:%M:%S'
+SHEET_ROWS = 1048575
+
+
+def tabular(stamp, state, zone):
+    local = stamp.astimezone(zone)
+    offset = local.strftime('%z')
+    attrs = state.get('attributes') or {}
+    return (local.replace(tzinfo=None,microsecond=0),
+            stamp.astimezone(UTC).replace(tzinfo=None,microsecond=0),
+            state['entity_id'], str(attrs.get('friendly_name') or ''), str(state['state']),
+            str(attrs.get('unit_of_measurement') or ''), 'UTC'+offset[:3]+':'+offset[3:])
+
+
+def csv_row(row):
+    local, utc, entity, name, value, unit, offset = row
+    number = re.fullmatch(r'-?\d+(?:\.\d+)?',value)
+    return [local.strftime(DISPLAY),utc.strftime(DISPLAY),entity,safe(name),
+            value.replace('.',',') if number else safe(value),safe(unit),offset]
+
+
+class Excel:
+    def __init__(self, book):
+        self.book = book
+        self.date = book.add_format({'num_format':'dd.mm.yyyy hh:mm:ss'})
+        self.header = book.add_format({'bold':True,'bg_color':'#006E91','font_color':'white','valign':'vcenter'})
+        self.sheet = None
+
+    def finish(self):
+        if self.sheet is not None:
+            self.sheet.autofilter(0,0,self.last,len(HEADERS)-1)
+
+    def append(self, count, row):
+        pos = count % SHEET_ROWS + 1
+        if pos == 1:
+            self.finish()
+            self.sheet = self.book.add_worksheet('Verlauf '+str(count//SHEET_ROWS+1))
+            self.sheet.freeze_panes(1,1)
+            self.sheet.set_row(0,24)
+            for col,width in enumerate((24,24,44,36,19,14,17)):
+                self.sheet.set_column(col,col,width)
+            self.sheet.write_row(0,0,HEADERS,self.header)
+        self.last = pos
+        for col,v in enumerate(row):
+            if col < 2:
+                self.sheet.write_datetime(pos,col,v,self.date)
+            elif col == 4 and re.fullmatch(r'-?(?:0|[1-9]\d*)(?:\.\d+)?',v) and len(v.lstrip('-').replace('.','')) <= 15:
+                self.sheet.write_number(pos,col,float(v))
             else:
-                if count:
-                    out.write(',\n')
-                out.write(json.dumps(s,ensure_ascii=False))
-            count += 1
-            if count%10000==0 and shutil.disk_usage(DB.parent).free<128*1024*1024:
-                raise Invalid('Zu wenig freier Speicher für den Export.')
-    if p['period']=='all':
-        start = first
-    if not count:
-        raise Invalid('Keine Verlaufseinträge. Zeitraum und Recorder-Aufbewahrung prüfen.')
-    if not iscsv:
-        out.write(']')
-    name = re.sub('[^a-zA-Z0-9_-]+','_',p['name']).strip('_') or 'Export'
-    dates = '_'.join(d.astimezone(zone).strftime('%Y%m%d-%H%M%S') for d in (start,end-SEC))
-    out.flush()
-    out.seek(0)
-    return out, {'X-File':name+'_'+dates+'.'+p['format'],
-        'X-Count':str(count),'X-Missing':str(len(p['ids'])-len(seen))}
+                self.sheet.write_string(pos,col,v)
+
+
+def export(p,zone):
+    import xlsxwriter
+    from contextlib import ExitStack
+    start,end = bounds(p,zone)
+    fmt = p['format']
+    out = (tempfile.TemporaryFile(mode='w+b',dir=DB.parent) if fmt=='xlsx' else
+           tempfile.TemporaryFile(mode='w+', encoding='utf-8', newline='',dir=DB.parent))
+    try:
+        with ExitStack() as stack:
+            if fmt=='xlsx':
+                book = stack.enter_context(xlsxwriter.Workbook(out,{'constant_memory':True,'tmpdir':str(DB.parent)}))
+                excel = Excel(book)
+            elif fmt=='csv':
+                writer = csv.writer(out,delimiter=';')
+                out.write('\ufeff')
+                writer.writerow(HEADERS)
+            else:
+                out.write('[')
+            count,seen = 0,set()
+            first = None
+            for rows in chunks(start,end,p['ids']):
+                for stamp,s in rows:
+                    if first is None:
+                        first = stamp
+                    seen.add(s['entity_id'])
+                    if fmt=='csv':
+                        writer.writerow(csv_row(tabular(stamp,s,zone)))
+                    elif fmt=='xlsx':
+                        excel.append(count,tabular(stamp,s,zone))
+                    else:
+                        if count:
+                            out.write(',\n')
+                        out.write(json.dumps(s,ensure_ascii=False))
+                    count += 1
+                    if count%10000==0 and shutil.disk_usage(DB.parent).free<128*1024*1024:
+                        raise Invalid('Zu wenig freier Speicher für den Export.')
+            if not count:
+                raise Invalid('Keine Verlaufseinträge. Zeitraum und Recorder-Aufbewahrung prüfen.')
+            if fmt=='xlsx':
+                excel.finish()
+            elif fmt=='json':
+                out.write(']')
+        if p['period']=='all':
+            start = first
+        name = re.sub('[^a-zA-Z0-9_-]+','_',p['name']).strip('_') or 'Export'
+        dates = '_'.join(d.astimezone(zone).strftime('%Y%m%d-%H%M%S') for d in (start,end-SEC))
+        out.flush()
+        out.seek(0)
+        return out, {'X-File':name+'_'+dates+'.'+fmt,
+            'X-Count':str(count),'X-Missing':str(len(p['ids'])-len(seen))}
+    except Exception:
+        out.close()
+        raise
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -216,11 +281,11 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self,body,kind='application/json',status=200,headers=None):
-        stream = hasattr(body,"buffer")
+        stream = hasattr(body,"read")
         if not stream and not isinstance(body,bytes):
             body=json.dumps(body).encode()
         self.send_response(status)
-        self.send_header('Content-Type',kind if kind=='image/png' else kind+'; charset=utf-8')
+        self.send_header('Content-Type',kind if kind in ('image/png',XLSX) else kind+'; charset=utf-8')
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-Length',str(os.fstat(body.fileno()).st_size if stream else len(body)))
         self.send_header('X-Content-Type-Options','nosniff')
@@ -229,7 +294,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(k,v)
         self.end_headers()
         if stream:
-            shutil.copyfileobj(body.buffer,self.wfile,262144)
+            shutil.copyfileobj(getattr(body,'buffer',body),self.wfile,262144)
         else:
             self.wfile.write(body)
 
@@ -266,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     body,headers=export(p,zone)
                     with body:
-                        return self.send(body,'text/csv' if p['format']=='csv' else 'application/json',headers=headers)
+                        return self.send(body,MIME[p['format']],headers=headers)
                 finally:
                     BUSY.release()
         self.send_error(404)

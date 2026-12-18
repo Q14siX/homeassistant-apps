@@ -126,7 +126,7 @@ async function run(p){
  status('Export läuft · '+p.name);window.scrollTo(0,0);
  try{
   const r=await request('export',{id:p.id,revision:p.revision});
-  if(!r.headers.get('Content-Type')?.startsWith(p.format==='csv'?'text/csv':'application/json'))throw Error('Sitzung abgelaufen. Bitte App neu laden.');
+  if(!r.headers.get('Content-Type')?.startsWith({csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[p.format]))throw Error('Sitzung abgelaufen. Bitte App neu laden.');
   const missing=Number(r.headers.get('X-Missing'));
   status(p.name+' · '+(r.headers.has('X-Count')?r.headers.get('X-Count')+' Einträge.':'Export erstellt.')+(missing?' Ohne Einträge: '+missing+' von '+p.ids.length+'. ':' '));
   const a=make('a','Datei erneut laden');url=URL.createObjectURL(await r.blob());a.href=url;a.download=r.headers.get('X-File')||'Datenexport.'+p.format;$('status').append(a);a.click()
@@ -136,7 +136,7 @@ function editor(p={}){
  status('');current=p;selected=new Set(p.ids||[]);only=false;limit=80;
  $('new').hidden=$('cards').hidden=true;$('edit').hidden=false;
  $('title').textContent=p.id?'Profil bearbeiten':'Neues Profil';
- $('name').value=p.name||'';$('period').value=p.period||'previous';$('format').value=p.format||'csv';
+ $('name').value=p.name||'';$('period').value=p.period||'previous';$('format').value=p.format||'xlsx';
  $('days').value=p.days||30;$('start').value=p.start||'';$('end').value=p.end||'';$('search').value='';
  $('remove').hidden=!p.id;$('period').onchange();setupFilter();refresh();window.scrollTo(0,0)
 }

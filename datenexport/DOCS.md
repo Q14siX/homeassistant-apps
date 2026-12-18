@@ -18,7 +18,7 @@ Lokale App für Home Assistant OS mit Supervisor auf aarch64 oder amd64. Die gle
 
 Vormonat umfasst den kompletten vorherigen Kalendermonat. Gestern umfasst den vorherigen Kalendertag, auch bei Zeitumstellung. Heute und laufender Monat enden in der aktuellen Sekunde. Die letzten 24 Stunden und 7 Tage sind gleitende Zeiträume. Feste Zeiten gelten in der angezeigten Home-Assistant-Zeitzone inklusive der letzten Sekunde. Bei doppelt vorkommenden Uhrzeiten im Herbst gilt das erste Vorkommen.
 
-CSV enthält Ortszeit mit UTC-Versatz, UTC-Zeitstempel, ID, Name, Wert und Einheit. UTF-8 mit BOM, Semikolon und Dezimalkomma. Potenzielle Tabellenformeln in Textfeldern erhalten ein Apostroph. JSON enthält auch die von Home Assistant gelieferten Attribute. Die Datei enthält sensible Informationen. Bei Downloadproblemen in einer mobilen App Home Assistant direkt im Browser öffnen.
+Excel · XLSX ist bei neuen Profilen voreingestellt. Bestehende Profile behalten ihr Format. Klicke zum Wechsel auf die Profilzeile, wähle „Excel · XLSX“ und speichere das Profil. Excel erhält echte Datumszellen. CSV und XLSX zeigen Ortszeit und UTC sekundengenau an, zum Beispiel 08.12.2026 04:12:09. Danach folgen ID, Name, Wert, Einheit und UTC-Versatz. JSON erhält Sekundenbruchteile. CSV verwendet UTF-8 mit BOM, Semikolon und Dezimalkomma. Potenzielle Tabellenformeln in Textfeldern erhalten ein Apostroph. JSON enthält auch die von Home Assistant gelieferten Attribute. Die Datei enthält sensible Informationen. Bei Downloadproblemen in einer mobilen App Home Assistant direkt im Browser öffnen.
 
 ## Datenumfang und Grenzen
 

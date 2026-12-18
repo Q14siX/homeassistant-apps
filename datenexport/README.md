@@ -8,7 +8,7 @@
 
 ## Deutsch
 
-Mit **Datenexport** lädst du den Verlauf ausgewählter Home-Assistant-Entitäten als **CSV oder JSON** herunter. Speichere Entitäten, Zeitraum und Format einmal als Profil. Danach genügt ein Klick auf **Herunterladen**.
+Mit **Datenexport** lädst du den Verlauf ausgewählter Home-Assistant-Entitäten als **Excel (XLSX), CSV oder JSON** herunter. Speichere Entitäten, Zeitraum und Format einmal als Profil. Danach genügt ein Klick auf **Herunterladen**.
 
 Für eine monatliche Stromauswertung kannst du beispielsweise den Zählerstand und den Verbrauch in einem Profil zusammenfassen. Wählst du **Vormonat**, enthält ein Download im Januar die verfügbaren Einträge vom 1. bis 31. Dezember. Im Februar erfasst dasselbe Profil den Januar.
 
@@ -55,10 +55,11 @@ Die App verwendet die angezeigte **Zeitzone von Home Assistant**. Bei einer Zeit
 
 ### Dateien und Zeitstempel
 
-- **CSV** eignet sich für Excel und Numbers. Die Spalten sind Ortszeit mit UTC-Versatz, Zeitstempel UTC, Entitäts-ID, Name, Wert und Einheit. Wähle beim Import UTF-8, Semikolon als Trennzeichen und Dezimalkomma. Ein führendes Apostroph schützt Textfelder, die eine Tabellenkalkulation als Formel auslegen könnte.
+- **Excel · XLSX** ist bei neuen Profilen voreingestellt. Ortszeit und UTC sind echte Datumszellen, etwa `08.12.2026 04:12:09`. Du kannst sie sortieren, filtern und für Berechnungen verwenden. Bestehende Profile behalten ihr Format. Für einen Wechsel öffne die Profilzeile, wähle unter **Dateiformat** den Eintrag **Excel · XLSX** und speichere.
+- **CSV** verwendet ebenfalls `TT.MM.JJJJ hh:mm:ss`. Beide Tabellenformate enthalten Ortszeit, Zeitstempel UTC, Entitäts-ID, Name, Wert, Einheit und UTC-Versatz. Bei der Zeitumstellung unterscheidet die UTC-Spalte doppelte Ortszeiten. Für CSV gilt das deutsche Datumsformat. Wähle beim Import UTF-8, Semikolon als Trennzeichen und Dezimalkomma. Ein führendes Apostroph schützt Textfelder, die eine Tabellenkalkulation als Formel auslegen könnte.
 - **JSON** enthält die von Home Assistant gelieferten Verlaufsobjekte einschließlich ihrer verfügbaren Attribute. Das Format eignet sich für Skripte und eigene Auswertungen.
 
-Die App sortiert die Einträge chronologisch nach `last_updated`, ersatzweise nach `last_changed`. Auch eine Änderung von Attributen kann einen Eintrag mit demselben Messwert erzeugen.
+CSV und XLSX lassen Sekundenbruchteile weg. JSON behält die ursprüngliche Genauigkeit bei. Die App sortiert die Einträge chronologisch nach `last_updated`, ersatzweise nach `last_changed`. Auch eine Änderung von Attributen kann einen Eintrag mit demselben Messwert erzeugen.
 
 ### Vollständigkeit prüfen
 
@@ -86,7 +87,7 @@ Die Profile liegen gemeinsam unter `/data/profiles.json` im Datenbereich der App
 
 ## English
 
-**Datenexport** downloads the history of selected Home Assistant entities as **CSV or JSON**. Save the entities, time range and format in a profile once. Click **Herunterladen** (Download) whenever you need a fresh file.
+**Datenexport** downloads the history of selected Home Assistant entities as **Excel (XLSX), CSV or JSON**. Save the entities, time range and format in a profile once. Click **Herunterladen** (Download) whenever you need a fresh file.
 
 For example, create a profile for your electricity meter and consumption sensor. With **Vormonat** (Previous month), a download in January includes available records from December 1 through December 31. In February, the same profile covers January.
 
@@ -135,10 +136,11 @@ The app uses the displayed **Home Assistant time zone**. Yesterday can span 23 o
 
 ### Files and timestamps
 
-- **CSV** works with Excel and Numbers. Columns contain local time with UTC offset, UTC timestamp, entity ID, name, value and unit. Import using UTF-8, a semicolon delimiter and a decimal comma. Text that a spreadsheet might interpret as a formula gets a leading apostrophe.
+- **Excel · XLSX** is the default for new profiles. Local and UTC timestamps are native Excel date cells displayed as `08.12.2026 04:12:09`. You can sort, filter and calculate with them. Existing profiles keep their format. To switch, click the profile row, select **Excel · XLSX** under **Dateiformat** and save.
+- **CSV** uses the German date format `DD.MM.YYYY hh:mm:ss`. Both spreadsheet formats include local time, UTC timestamp, entity ID, name, value, unit and UTC offset. Use the UTC column to distinguish repeated local times when daylight saving time ends. Import using UTF-8, a semicolon delimiter and a decimal comma. Text that a spreadsheet might interpret as a formula gets a leading apostrophe.
 - **JSON** includes the history objects returned by Home Assistant and their available attributes. Use it for scripts or custom analysis.
 
-The app sorts records chronologically by `last_updated`, falling back to `last_changed`. An attribute change can produce another record with the same measurement.
+CSV and XLSX omit fractional seconds. JSON retains the original precision. The app sorts records chronologically by `last_updated`, falling back to `last_changed`. An attribute change can produce another record with the same measurement.
 
 ### Check coverage
 

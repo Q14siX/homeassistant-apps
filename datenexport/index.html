@@ -103,7 +103,7 @@ footer{margin-top:16px} [hidden]{display:none!important}
 <form hidden id="edit">
 <h2 id="title"></h2>
 <label>Profilname<input id="name" required maxlength="80" placeholder="z. B. Tibber · Vormonat"></label>
-<div class="line"><label>Zeitraum<select id="period"></select></label><label>Dateiformat<select id="format"><option value="csv">CSV · Excel / Numbers</option><option value="json">JSON · mit Attributen</option></select></label></div>
+<div class="line"><label>Zeitraum<select id="period"></select></label><label>Dateiformat<select id="format"><option value="xlsx">Excel · XLSX</option><option value="csv">CSV · Semikolon</option><option value="json">JSON · mit Attributen</option></select></label></div>
 <label hidden id="daysbox">Anzahl der Tage<input id="days" type="number" inputmode="numeric" min="1" step="1" value="30"><small id="hint"></small></label>
 <small hidden id="allhint">Gesamter verfügbarer Verlauf der ausgewählten Entitäten bis jetzt. Bei großen Datenmengen kann der Download länger dauern. Langzeitstatistiken sind nicht enthalten.</small>
 <div class="line" hidden id="dates"><label>Von<input id="start" type="datetime-local" step="1"></label><label>Bis einschließlich<input id="end" type="datetime-local" step="1"></label></div>
