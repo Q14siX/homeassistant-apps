@@ -4,7 +4,7 @@
 
 ## Deutsch
 
-Dieses Repository stellt mehrere Home Assistant Apps in einem gemeinsamen Repository bereit.
+[Zur App-Übersicht](#enthaltene-apps) · [English](#english)
 
 ### Repository in Home Assistant hinzufügen
 
@@ -25,22 +25,24 @@ https://github.com/Q14siX/homeassistant-apps
 
 ### Enthaltene Apps
 
-#### `gotify`
-Diese App stellt einen vollständig selbst gehosteten **Gotify Server** direkt in Home Assistant bereit.
-Sie integriert die Weboberfläche sauber in Home Assistant und unterstützt unter anderem **Ingress**, **Seitenleiste**, persistente Datenspeicherung sowie erweiterte Konfigurationsmöglichkeiten für Datenbank, Sicherheit und Netzwerk.
+| App | Funktionen |
+| --- | --- |
+| [Datenexport](./datenexport/) | Speichere Entitäten, Zeitraum und Dateiformat als Profil. Lade den Verlauf mit Zeitstempeln per Klick als **CSV oder JSON** herunter. |
+| [Gotify Server](./gotify/) | Betreibe deinen eigenen Push-Server mit dauerhaftem Datenspeicher. Öffne die Weboberfläche über die Seitenleiste und konfiguriere Datenbank, Sicherheit und Netzwerk. |
+| [HACS Erweiterungsmanager](./hacs_extension_manager/) | Installiere und entferne HACS-Erweiterungen über die Ingress-Weboberfläche. Erstelle Sicherungen und stelle sie bei Bedarf wieder her. Nur für Administratoren. |
+| [Import / Export Helfer](./import_export_helfer/) | Sichere einzelne Home-Assistant-Elemente wie Helfer und YAML-Konfigurationen und stelle sie bei Bedarf wieder her. |
 
-#### `import_export_helfer`
-Diese App dient als Helfer für Import- und Exportvorgänge in Home Assistant.
-Sie unterstützt dabei, ausgewählte Inhalte und Daten gezielt zwischen Sicherung, Wiederherstellung oder Migration einfacher zu verarbeiten.
+#### Datenexport im Alltag
 
-#### `hacs_extension_manager`
-Home-Assistant-App zur Sicherung, Entfernung, Installation und Wiederherstellung von HACS-Erweiterungen. Die App verwendet eine responsive Ingress-Weboberfläche und ist ausschließlich für Home-Assistant-Administratoren sichtbar.
+Lege für deinen Stromzähler ein Profil mit **Vormonat** und **CSV** an. Beim nächsten Klick auf **Herunterladen** berechnet die App den letzten vollständigen Kalendermonat neu. Du kannst auch die **letzten X Tage**, einen festen Zeitraum oder **alle verfügbaren Daten** wählen.
+
+Der Export umfasst nur die noch im Recorder gespeicherten Verlaufseinträge. Langzeitstatistiken sind ausgenommen. [Installation und Bedienung](./datenexport/DOCS.md)
 
 ---
 
 ## English
 
-This repository provides multiple Home Assistant apps in one shared repository.
+[Browse apps](#included-apps) · [Deutsch](#deutsch)
 
 ### Add this repository to Home Assistant
 
@@ -61,13 +63,15 @@ https://github.com/Q14siX/homeassistant-apps
 
 ### Included apps
 
-#### `gotify`
-This app provides a fully self-hosted **Gotify Server** directly inside Home Assistant.
-It cleanly integrates the web interface into Home Assistant and supports features such as **ingress**, **sidebar access**, persistent data storage, and advanced configuration options for database, security, and networking.
+| App | Features |
+| --- | --- |
+| [Datenexport](./datenexport/) | Save entities, a time range and a file format as a profile. Download timestamped history as **CSV or JSON** with one click. |
+| [Gotify Server](./gotify/) | Host your own push notification server with persistent storage. Open the web interface from the sidebar and configure the database, security and networking. |
+| [HACS Erweiterungsmanager](./hacs_extension_manager/) | Install, back up, remove and restore HACS extensions through the Ingress web interface. Administrators only. |
+| [Import / Export Helfer](./import_export_helfer/) | Back up and restore individual Home Assistant items such as helpers and YAML configurations. |
 
-#### `import_export_helfer`
-This app is a helper for import and export tasks in Home Assistant.
-It helps process selected content and data more easily for backup, restore, and migration workflows.
+#### Using Datenexport
 
-#### `hacs_extension_manager`
-Home Assistant app for backing up, removing, installing, and restoring HACS extensions. The app uses a responsive Ingress web interface and is visible only to Home Assistant administrators.
+Create a profile for your electricity meter and select **Vormonat** (previous month) and **CSV**. Each time you click **Herunterladen** (download), the app calculates the previous calendar month. You can also select the **last X days**, a fixed date range or **all available data**.
+
+Exports include only history entries still available in Recorder. Long-term statistics are excluded. [Setup and usage guide in German](./datenexport/DOCS.md)
