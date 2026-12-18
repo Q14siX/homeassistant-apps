@@ -36,7 +36,7 @@ https://github.com/Q14siX/homeassistant-apps
 
 Lege für deinen Stromzähler ein Profil mit **Vormonat** und **CSV** an. Beim nächsten Klick auf **Herunterladen** berechnet die App den letzten vollständigen Kalendermonat neu. Du kannst auch die **letzten X Tage**, einen festen Zeitraum oder **alle verfügbaren Daten** wählen.
 
-**Berechtigungen für Datenexport** · Die App erhält Administratorrechte für die Core-API und schreibgeschützten Zugriff auf das gesamte Home-Assistant-Konfigurationsverzeichnis. [Zweck und Umfang der Berechtigungen](./datenexport/README.md#berechtigungen)
+**Berechtigungen für Datenexport** · Der Supervisor stellt die Zugriffe automatisch bereit. Eine manuelle Einrichtung für die App entfällt. Die App erhält Administratorrechte für die Core-API und schreibgeschützten Zugriff auf das gesamte Home-Assistant-Konfigurationsverzeichnis. [Zweck und Umfang der Berechtigungen](./datenexport/README.md#berechtigungen)
 
 Für den Entitätsverlauf gilt die Recorder-Aufbewahrung. Dateiprofile lesen die in der CSV gespeicherten Zählerstände. Langzeitstatistiken sind ausgenommen. [Installation und Bedienung](./datenexport/DOCS.md)
 
@@ -76,6 +76,6 @@ https://github.com/Q14siX/homeassistant-apps
 
 Create a profile for your electricity meter and select **Vormonat** (previous month) and **CSV**. Each time you click **Herunterladen** (download), the app calculates the previous calendar month. You can also select the **last X days**, a fixed date range or **all available data**.
 
-**Datenexport permissions** · The app receives administrator access to the Core API and read-only access to the entire Home Assistant configuration directory. [Permission details](./datenexport/README.md#permissions)
+**Datenexport permissions** · Supervisor provides access automatically. No manual app permission setup is required. The app receives administrator access to the Core API and read-only access to the entire Home Assistant configuration directory. [Permission details](./datenexport/README.md#permissions)
 
 Recorder retention applies to entity history. File profiles read the meter readings stored in the CSV. Long-term statistics are excluded. [Setup and usage guide in German](./datenexport/DOCS.md)

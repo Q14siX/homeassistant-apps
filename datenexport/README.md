@@ -14,7 +14,9 @@ Für eine monatliche Stromauswertung kannst du beispielsweise den Zählerstand u
 
 ### Berechtigungen
 
-**Vor der Installation oder einem Update:** Datenexport erhält über die Core-API Administratorrechte und kann das gesamte Home-Assistant-Konfigurationsverzeichnis lesen. Diese Rechte gelten auch dann, wenn du nur ein einzelnes Profil oder ausschließlich den Entitätsverlauf nutzt.
+**Du musst für die App keine Berechtigungen manuell einrichten.** Der Supervisor stellt beim Start automatisch den API-Zugang und das schreibgeschützte Verzeichnis bereit. Für den Dateiexport wählst du eine bereits eingerichtete Datei-Entität. Die App braucht dafür keinen zusätzlichen Eintrag in `allowlist_external_dirs`. Die Einstellungen der Datei-Integration für das Schreiben der CSV bleiben unverändert.
+
+**Umfang der Zugriffe** · Datenexport erhält über die Core-API Administratorrechte und kann das gesamte Home-Assistant-Konfigurationsverzeichnis lesen. Diese Rechte gelten auch dann, wenn du nur ein einzelnes Profil oder ausschließlich den Entitätsverlauf nutzt.
 
 | Zugriff | Wofür die App ihn verwendet |
 | --- | --- |
@@ -120,7 +122,9 @@ For example, create a profile for your electricity meter and consumption sensor.
 
 ### Permissions
 
-**Before installing or updating:** Datenexport has administrator access to the Core API and read access to the entire Home Assistant configuration directory. These permissions apply even if you only use one profile or export entity history.
+**No manual permission setup is required for the app.** Supervisor automatically provides API access and the read-only directory mount at startup. For file exports, select an existing File entity. The app requires no additional `allowlist_external_dirs` entry. Keep the File integration’s existing settings for writing the CSV.
+
+**Scope of access** · Datenexport has administrator access to the Core API and read access to the entire Home Assistant configuration directory. These permissions apply even if you only use one profile or export entity history.
 
 | Access | What the app uses it for |
 | --- | --- |
