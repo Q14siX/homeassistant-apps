@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.png"><title>Datenexport</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f7f9;--paper:white;--ink:#163247;--muted:#506776;--edge:#ccd9df;--accent:#006e91}
+@media(prefers-color-scheme:dark){:root{--bg:#111a21;--paper:#1c2933;--ink:#eef7ff;--muted:#b3c6d3;--edge:#415864;--accent:#007597}}
+*{box-sizing:border-box;min-width:0}body{margin:0 auto;padding:24px 16px 70px;max-width:900px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header,article,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:19px}
+small,p,summary{color:var(--muted)}small{display:block}
+article,form,#empty{border:1px solid var(--edge);background:var(--paper);padding:20px;margin-top:14px;overflow-wrap:anywhere}
+article>div:first-child{flex:1 1 270px}summary{cursor:pointer;margin-top:8px}details{font-size:14px}
+button,input,select,a{font:inherit;padding:10px 13px;background:var(--paper);color:inherit;border:1px solid var(--edge);border-radius:3px}
+button,a{cursor:pointer;font-weight:600}button:hover,a:hover{filter:brightness(.92)}button:disabled{opacity:.55}
+.primary{color:white;background:var(--accent);border-color:transparent}
+input,select{width:100%;margin-top:5px}
+.line>label{flex:1 1 220px}form>label,form>.line{display:block;margin:15px 0}
+form>.line{display:flex}#list{max-height:34vh;overflow:auto;margin:8px 0 16px}
+#list label{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge)}
+input[type=checkbox]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}
+#status:not(:empty){border-left:4px solid var(--accent);padding:12px;background:var(--paper);margin:14px 0}
+#status a{display:inline-block;margin:4px}
+#remove{color:light-dark(#a11e20,#ff9797)}
+footer{margin-top:20px} [hidden]{display:none!important}
+@media(max-width:520px){article .line{display:grid;width:100%;grid-template-columns:1fr 1.4fr}article,form{padding:14px}button{padding:10px 8px}}
+</style>
+<header><div><h1><img src="logo.png" width="216" height="72" alt="Datenexport" style="display:block;background:white"></h1><small id="zone"></small></div><button class="primary" id="new" disabled>+ Neues Profil</button></header>
+<div id="status" role="status">Entitäten werden geladen …</div>
+<main id="cards"></main>
+<form hidden id="edit">
+<h2 id="title"></h2>
+<label>Profilname<input id="name" required maxlength="80" placeholder="z. B. Tibber · Vormonat"></label>
+<div class="line"><label>Zeitraum<select id="period"></select></label><label>Dateiformat<select id="format"><option value="csv">CSV · Excel / Numbers</option><option value="json">JSON · mit Attributen</option></select></label></div>
+<label hidden id="daysbox">Anzahl der Tage<input id="days" type="number" inputmode="numeric" min="1" step="1" value="30"><small id="hint"></small></label>
+<small hidden id="allhint">Gesamter verfügbarer Verlauf der ausgewählten Entitäten bis jetzt. Bei großen Datenmengen kann der Download länger dauern. Langzeitstatistiken sind nicht enthalten.</small>
+<div class="line" hidden id="dates"><label>Von<input id="start" type="datetime-local" step="1"></label><label>Bis einschließlich<input id="end" type="datetime-local" step="1"></label></div>
+<label>Entitäten suchen<input type="search" id="search" placeholder="Name oder Entitäts-ID"></label>
+<div class="line"><strong id="count"></strong><button type="button" id="filter">Nur Auswahl</button></div>
+<div id="list"></div><button id="more" type="button">Mehr anzeigen</button>
+<div class="line"><button class="primary" id="save">Profil speichern</button><button type="button" id="cancel">Abbrechen</button><button type="button" id="remove">Löschen</button></div>
+</form>
+<footer><small>Die Zeiträume werden beim Download berechnet. Der Export enthält nur verfügbare Verlaufseinträge. Ältere Daten können bereits gelöscht sein.</small></footer>
+<script src="ui.js"></script></html>
