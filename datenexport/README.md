@@ -23,11 +23,15 @@ Du benötigst Home Assistant mit Supervisor und App-Store auf **aarch64** oder *
 
 Zum manuellen Hinzufügen findest du im App-Store unter **⋮ → Repositories** das Eingabefeld für `https://github.com/Q14siX/homeassistant-apps`. Für eine lokale Installation gibt es eine [separate Anleitung](./DOCS.md#alternative-lokale-installation). Die lokale und die Repository-Installation speichern ihre Profile getrennt.
 
+### Profile und Entitäten durchsuchen
+
+Klicke auf einen Spaltenkopf, um die Tabelle zu sortieren. Ein zweiter Klick kehrt die Reihenfolge um. Auf schmalen Bildschirmen kannst du die Profilsortierung über die Auswahlliste ändern. Ein Klick auf eine Profilzeile öffnet **Bearbeiten**. Der Download-Pfeil startet direkt den Export. Über **⋮** kannst du das Profil bearbeiten, herunterladen, seine Entitäten anzeigen, es duplizieren oder nach Bestätigung löschen.
+
 ### Ein Profil anlegen und erneut verwenden
 
 1. Wähle **+ Neues Profil** und vergib einen eindeutigen Namen, etwa **Strom · Vormonat**.
 2. Wähle den Zeitraum und das Dateiformat.
-3. Suche nach Namen oder Entitäts-ID. Hake die gewünschten Entitäten an. Die Auswahl bleibt bei weiteren Suchanfragen erhalten.
+3. Wähle bei Bedarf eine **Integration**, etwa Tibber. Die Suche filtert beim Tippen nach Name, Entitäts-ID und Integration. Klicke auf eine Zeile oder die Checkbox, um die Entität auszuwählen. Die Auswahl bleibt bei weiteren Suchanfragen erhalten.
 4. Prüfe mit **Nur Auswahl** die markierten Entitäten und klicke auf **Profil speichern**.
 5. Klicke beim Profil auf **Herunterladen**. Für einen späteren Export mit aktuellen Daten klicke erneut auf diesen Button.
 
@@ -72,6 +76,7 @@ Die Profile liegen gemeinsam unter `/data/profiles.json` im Datenbereich der App
 
 | Beobachtung | Was du prüfen kannst |
 | --- | --- |
+| Integrationsfilter fehlt oder ist deaktiviert | Die Zuordnung stammt aus dem Home-Assistant-Entitätsregister. Ohne Registerzugriff bleiben Name und ID durchsuchbar. Einzelne fehlende Zuordnungen findest du unter **Ohne Zuordnung**. |
 | Keine Einträge oder einzelne Entitäten fehlen | Prüfe Zeitraum, Entitäts-ID und Recorder-Aufbewahrung. Vergleiche denselben Zeitraum in **Verlauf**. |
 | Der Download startet auf dem Smartphone nicht | Öffne Home Assistant direkt im Browser und starte den Export dort. |
 | Der Export dauert zu lange | Teile den Zeitraum auf oder wähle weniger Entitäten. Prüfe freien Speicher auf dem Server und im Browser. Es läuft jeweils ein Export. |
@@ -96,13 +101,17 @@ You need Home Assistant with Supervisor and the app store on **aarch64** or **am
 
 To add the repository manually, open **⋮ → Repositories** in the app store and enter `https://github.com/Q14siX/homeassistant-apps`. For a local installation, copy the complete `datenexport` folder into `/local_apps/` and check for updates in the app store. Local and repository installations maintain separate profiles.
 
+### Browse profiles and entities
+
+Click a column heading to sort, then click again to reverse the order. On narrow screens, use the profile sort selector. Click a profile row to edit it or the download arrow to start an export. The **⋮** menu lets you edit, download, view entities, duplicate or delete a profile. Deletion requires confirmation.
+
 ### Create and reuse a profile
 
 The app interface is in German. The steps below use the labels you will see on screen.
 
 1. Click **+ Neues Profil** (New profile) and enter a unique name, such as **Electricity · Previous month**.
 2. Choose **Zeitraum** (Time range) and **Dateiformat** (File format).
-3. Search by name or entity ID. Select the entities you want. Your selections persist across searches.
+3. Optionally choose an **Integration** such as Tibber. The list filters by name, entity ID and integration as you type. Click a row or checkbox to select an entity. Your selections persist across searches.
 4. Click **Nur Auswahl** (Selected only) to review the list, then **Profil speichern** (Save profile).
 5. Click **Herunterladen** (Download) on the profile. Click it again later to generate a fresh export.
 
@@ -147,6 +156,7 @@ Profiles are shared and stored in `/data/profiles.json` inside the app. They sur
 
 | Symptom | What to check |
 | --- | --- |
+| Integration filter disabled or incomplete | The app reads the entity registry. If unavailable, search by name or ID. Select **Ohne Zuordnung** to find unmapped entities when the registry is available. |
 | No records or missing entities | Check the time range, entity IDs and Recorder retention. Compare the same interval in **History**. |
 | The download does not start on mobile | Open Home Assistant directly in a browser and try again. |
 | The export takes too long | Split the interval or select fewer entities. Check server storage and browser memory. Only one export runs at a time. |

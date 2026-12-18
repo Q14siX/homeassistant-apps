@@ -35,6 +35,25 @@ def core(path):
         return json.load(r)
 
 
+def registry():
+    """Only expose entity-to-platform mappings, never the full registry."""
+    import websocket
+    from contextlib import closing
+    with closing(websocket.create_connection('ws://supervisor/core/websocket',
+                                             timeout=10, suppress_origin=True)) as ws:
+        if json.loads(ws.recv()).get('type') != 'auth_required':
+            raise Invalid('WebSocket handshake')
+        ws.send(json.dumps(dict(type='auth', access_token=os.environ['SUPERVISOR_TOKEN'])))
+        if json.loads(ws.recv()).get('type') != 'auth_ok':
+            raise Invalid('WebSocket authentication')
+        ws.send(json.dumps(dict(id=1, type='config/entity_registry/list')))
+        result = json.loads(ws.recv())
+        if result.get('id') != 1 or not result.get('success'):
+            raise Invalid('Entity registry unavailable')
+        return {entry['entity_id']: entry['platform'] for entry in result['result']
+                if entry.get('platform') and entry.get('entity_id')}
+
+
 def profiles():
     return json.loads(DB.read_text()) if DB.exists() else []
 
@@ -224,7 +243,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(Path('index.html').read_bytes(),'text/html') if self.path=='/' else self.send(Path('ui.js').read_bytes(),'text/javascript')
             if self.path=='/init':
                 entities = {s['entity_id']:s['attributes'].get('friendly_name','') for s in core('states')}
-                return self.send(dict(zone=core('config')['time_zone'],profiles=profiles(),entities=entities))
+                try:
+                    platforms = registry()
+                except Exception as exc:
+                    print('Entitätsregister nicht verfügbar', type(exc).__name__)
+                    platforms = None
+                return self.send(dict(platforms=platforms,zone=core('config')['time_zone'],profiles=profiles(),entities=entities))
         elif self.command=='POST' and self.headers.get('X-Export')=='1':
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=200000:

@@ -2,31 +2,104 @@
 <html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icon.png"><title>Datenexport</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f7f9;--paper:white;--ink:#163247;--muted:#506776;--edge:#ccd9df;--accent:#006e91}
-@media(prefers-color-scheme:dark){:root{--bg:#111a21;--paper:#1c2933;--ink:#eef7ff;--muted:#b3c6d3;--edge:#415864;--accent:#007597}}
-*{box-sizing:border-box;min-width:0}body{margin:0 auto;padding:24px 16px 70px;max-width:900px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-header,article,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:19px}
-small,p,summary{color:var(--muted)}small{display:block}
-article,form,#empty{border:1px solid var(--edge);background:var(--paper);padding:20px;margin-top:14px;overflow-wrap:anywhere}
-article>div:first-child{flex:1 1 270px}summary{cursor:pointer;margin-top:8px}details{font-size:14px}
-button,input,select,a{font:inherit;padding:10px 13px;background:var(--paper);color:inherit;border:1px solid var(--edge);border-radius:3px}
-button,a{cursor:pointer;font-weight:600}button:hover,a:hover{filter:brightness(.92)}button:disabled{opacity:.55}
-.primary{color:white;background:var(--accent);border-color:transparent}
-input,select{width:100%;margin-top:5px}
-.line>label{flex:1 1 220px}form>label,form>.line{display:block;margin:15px 0}
-form>.line{display:flex}#list{max-height:34vh;overflow:auto;margin:8px 0 16px}
-#list label{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge)}
-input[type=checkbox]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}
-#status:not(:empty){border-left:4px solid var(--accent);padding:12px;background:var(--paper);margin:14px 0}
+:root{color-scheme:light dark;--bg:#f4f7fa;--paper:#fff;--ink:#172e42;--muted:#526678;--edge:#d8e2ea;--accent:#006f91;--tint:#e7f6fb;--hover:#f1f8fb;--red:#b52832}
+@media(prefers-color-scheme:dark){:root{--bg:#101820;--paper:#1b2731;--ink:#e7f3fa;--muted:#b3c6d3;--edge:#394d5d;--accent:#69dbfa;--tint:#153e50;--hover:#243a49;--red:#ff9696}}
+*{box-sizing:border-box;min-width:0}
+body{margin:auto;max-width:1440px;padding:20px clamp(12px,3vw,48px) 60px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header,.line,.tools,.heading,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line,.heading{justify-content:space-between}
+header{margin-bottom:20px}
+h1,h2,p{margin:0}h2{font-size:21px;letter-spacing:-.4px}small,footer{color:var(--muted)}
+h1 img{display:block;width:186px;height:auto;margin-left:-8px}
+@media(prefers-color-scheme:dark){h1 img{background:white;margin:0}}
+button,input:not([type=checkbox]),select,a{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--edge);padding:10px 13px;border-radius:4px;min-height:44px}
+button,a{cursor:pointer;font-size:14px;font-weight:600}
+button:hover,a:hover{background:var(--hover)}button:disabled{opacity:.5;cursor:default}
+.primary{color:white;background:#006e91;border-color:transparent}.primary:hover{background:#005e7b}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+input:not([type=checkbox]),select{width:100%;margin-top:5px}
+main,form{background:var(--paper);border:1px solid var(--edge)}
+form{padding:20px;overflow-wrap:anywhere}
+.heading{padding:16px 20px}
+#profilesCount{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:0}
+#query{max-width:320px;margin:0}
+.line>label,.tools>label{flex:1 1 200px}
+.tools>label:first-child{flex:2 1 300px}
+form>label,form>.line,.tools{margin:16px 0;display:flex}
+form>label{display:block}
+.tools{border-top:1px solid var(--edge);padding-top:16px;align-items:flex-end}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;text-align:left;font-size:15px}
+th,td{padding:13px 18px;overflow-wrap:anywhere;border-top:1px solid var(--edge)}
+th{background:var(--bg);font-size:13px;font-weight:600;color:var(--muted);padding-block:0}
+th button,.editName,.actions button,#options button,.entityName{background:none;border:none;padding:0;border-radius:0;color:inherit;font:inherit;text-align:left}
+th button{width:100%;white-space:nowrap}th button::after{content:" ↕";opacity:.5}
+th[aria-sort=ascending] button::after{content:" ↑";opacity:1}th[aria-sort=descending] button::after{content:" ↓";opacity:1}
+th[aria-sort],.editName{color:var(--accent)}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr:focus-within{background:var(--hover)}
+.editName{font-weight:650;min-height:0;overflow-wrap:anywhere;max-width:100%}
+.editName:hover{text-decoration:underline}
+#profiles th:nth-child(1){width:29%}#profiles th:nth-child(3){width:14%}#profiles th:nth-child(4){width:13%}
+#profiles th:last-child{width:126px;text-align:right}
+#profiles td:last-child{padding-block:6px}
+.actions{justify-content:flex-end;flex-wrap:nowrap;gap:2px}
+.actions button{width:44px;height:44px;color:var(--accent);display:grid;place-items:center}
+.actions button:hover,#options button:hover{background:var(--tint)}
+.actions svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.format{background:var(--tint);color:var(--accent);font:600 12px system-ui;padding:4px 8px;letter-spacing:.4px}
+#options{position:fixed;z-index:5;width:210px;background:var(--paper);padding:5px;border:1px solid var(--edge);box-shadow:0 6px 24px #001c3330}
+#options button{display:block;width:100%;padding:8px 12px;font-size:15px}
+#options button:first-child{font-weight:650}
+#options button:last-child,#remove{color:var(--red)}
+#list{max-height:44vh;overflow:auto;scroll-padding-top:46px;border:1px solid var(--edge);margin:10px 0}
+#list th{position:sticky;top:0;z-index:1;border-top:0}
+#list th:first-child{width:54px;padding:0;text-align:center}
+#list td:first-child{padding:0;text-align:center}
+#list th:nth-child(3){width:38%}#list th:last-child{width:22%}
+#list td{padding-block:10px}
+#list input[type=checkbox]{appearance:none;display:inline-grid;place-content:center;vertical-align:middle;width:20px;height:20px;border:2px solid var(--muted);border-radius:3px;padding:0;margin:6px;background:var(--paper);cursor:pointer}
+#list input:checked{background:#006e91;border-color:#006e91}
+#list input:checked::after{content:"";width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+#list input:focus-visible{outline-offset:3px}
+#list tr:has(:checked),#filter[aria-pressed=true]{background:var(--tint)}
+#list small,.mobile{display:none}
+#status:not(:empty){border-left:4px solid var(--accent);padding:12px;background:var(--paper);margin:14px 0;overflow-wrap:anywhere}
 #status a{display:inline-block;margin:4px}
-#remove{color:light-dark(#a11e20,#ff9797)}
-footer{margin-top:20px} [hidden]{display:none!important}
-@media(max-width:520px){article .line{display:grid;width:100%;grid-template-columns:1fr 1.4fr}article,form{padding:14px}button{padding:10px 8px}}
+#empty,#noEntities{padding:20px}
+footer{margin-top:16px} [hidden]{display:none!important}
+@media(max-width:850px){
+ th,td{padding-inline:10px}#profiles th:last-child{width:110px}
+ #list th:nth-child(3),#list td:nth-child(3){display:none}
+ #list th:last-child{width:32%}#list small{display:block}
+}
+@media(max-width:720px){
+ body{padding:10px 8px 40px}header{margin-bottom:12px;gap:4px}h1 img{width:150px}
+ #zone{font-size:12px}form,.heading{padding:12px}
+ #query{max-width:none}#profiles th:nth-child(n+2):nth-child(-n+4),#profiles td:nth-child(n+2):nth-child(-n+4){display:none}
+ #profiles th:first-child{width:auto}.mobile{display:block}
+ .mobileSort{display:flex;align-items:center;gap:5px;width:100%}.mobileSort select{margin:0}
+ .mobileSort button{font-size:18px;padding:6px 14px}
+ #list th:first-child{width:42px}
+ #list th,#list td{font-size:13px;padding-inline:5px}
+ #list th:last-child{width:34%}#list th button{white-space:normal}
+ #list small{font-size:12px;margin-top:3px}
+ .tools{gap:8px}.tools>label{flex-basis:100%}
+}
+#list th:first-child button{text-align:center}
+#options{max-height:calc(100vh - 12px);overflow:auto}
+@media(max-width:720px){.tools>label:last-of-type{flex:1 1 125px}.tools>label:first-child{flex-basis:100%}form>.line{margin:10px 0}.tools{margin:10px 0}#list th:last-child{width:36%}}
 </style>
-<header><div><h1><img src="logo.png" width="216" height="72" alt="Datenexport" style="display:block;background:white"></h1><small id="zone"></small></div><button class="primary" id="new" disabled>+ Neues Profil</button></header>
+<header><div><h1><img src="logo.png" width="216" height="72" alt="Datenexport"></h1><small id="zone"></small></div><button class="primary" id="new" disabled>+ Neues Profil</button></header>
 <div id="status" role="status">Entitäten werden geladen …</div>
-<main id="cards"></main>
+<main id="cards" hidden>
+<div class="heading"><h2>Exportprofile <span id="profilesCount"></span></h2>
+<input type="search" id="query" placeholder="Profile durchsuchen" aria-label="Profile durchsuchen">
+<div class="mobile mobileSort"><select id="sortMobile" aria-label="Profile sortieren nach"><option value="name">Profilname</option><option value="period">Zeitraum</option><option value="count">Entitäten</option><option value="format">Format</option></select><button id="direction" aria-label="Sortierrichtung umkehren">↑</button></div></div>
+<table id="profiles" aria-label="Exportprofile"><thead><tr>
+<th><button data-key="name">Profilname</button></th><th><button data-key="period">Zeitraum</button></th><th><button data-key="count">Entitäten</button></th><th><button data-key="format">Format</button></th><th>Aktionen</th>
+</tr></thead><tbody id="rows"></tbody></table>
+<p id="empty" hidden></p>
+</main>
+<div id="options" hidden role="group" aria-label="Profilaktionen"></div>
 <form hidden id="edit">
 <h2 id="title"></h2>
 <label>Profilname<input id="name" required maxlength="80" placeholder="z. B. Tibber · Vormonat"></label>
@@ -34,9 +107,16 @@ footer{margin-top:20px} [hidden]{display:none!important}
 <label hidden id="daysbox">Anzahl der Tage<input id="days" type="number" inputmode="numeric" min="1" step="1" value="30"><small id="hint"></small></label>
 <small hidden id="allhint">Gesamter verfügbarer Verlauf der ausgewählten Entitäten bis jetzt. Bei großen Datenmengen kann der Download länger dauern. Langzeitstatistiken sind nicht enthalten.</small>
 <div class="line" hidden id="dates"><label>Von<input id="start" type="datetime-local" step="1"></label><label>Bis einschließlich<input id="end" type="datetime-local" step="1"></label></div>
-<label>Entitäten suchen<input type="search" id="search" placeholder="Name oder Entitäts-ID"></label>
-<div class="line"><strong id="count"></strong><button type="button" id="filter">Nur Auswahl</button></div>
-<div id="list"></div><button id="more" type="button">Mehr anzeigen</button>
+<div class="tools"><label>Entitäten suchen<input type="search" id="search" placeholder="Name, Entitäts-ID oder Integration"></label>
+<label>Integration<select id="integration"><option value="">Alle Integrationen</option></select></label>
+<button type="button" id="filter" aria-pressed="false">Nur Auswahl</button></div>
+<small id="registryHint" hidden>Das Entitätsregister ist nicht erreichbar. Die Suche nach Name und Entitäts-ID bleibt verfügbar.</small>
+<div class="line"><strong id="count"></strong><small id="matches"></small></div>
+<div id="list"><table id="entityTable" aria-label="Entitäten"><thead><tr>
+<th><button type="button" data-key="checked" aria-label="Nach Auswahl sortieren">✓</button></th>
+<th><button type="button" data-key="name">Name</button></th><th><button type="button" data-key="id">Entitäts-ID</button></th><th><button type="button" data-key="integration">Integration</button></th>
+</tr></thead><tbody id="entities"></tbody></table><p id="noEntities" hidden>Keine passenden Entitäten.</p></div>
+<button id="more" type="button">Mehr anzeigen</button>
 <div class="line"><button class="primary" id="save">Profil speichern</button><button type="button" id="cancel">Abbrechen</button><button type="button" id="remove">Löschen</button></div>
 </form>
 <footer><small>Die Zeiträume werden beim Download berechnet. Der Export enthält nur verfügbare Verlaufseinträge. Ältere Daten können bereits gelöscht sein.</small></footer>

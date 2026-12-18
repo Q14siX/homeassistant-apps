@@ -33,3 +33,9 @@ Zugriff nur über Home Assistant Ingress. Die App verwendet den Supervisor-Zugan
 - „Letzte X Tage“ speichert eine positive ganze Tageszahl, etwa 14, 30 oder 90. Die letzten 30 Tage entsprechen 720 Stunden bis zur aktuellen Sekunde, auch bei einer Zeitumstellung.
 - „Alle verfügbaren Daten“ fragt für die ausgewählten Entitäten den gesamten verfügbaren Verlauf bis jetzt ab. Der Dateiname beginnt nach dem Profilnamen mit dem Zeitpunkt des ersten gefundenen Eintrags. Es gibt keine feste Grenze von 30 oder 90 Tagen. Der Recorder bestimmt, wie weit die Daten zurückreichen.
 - Unter „Bearbeiten“ lässt sich der Zeitraum jederzeit ändern. Bei der Aktualisierung einer bereits installierten App den Ordner ersetzen, im App-Store nach Updates suchen und aktualisieren. Die App dabei nicht deinstallieren.
+
+## Tabellen und Filter
+
+Ein Klick auf eine Spaltenüberschrift sortiert die Tabelle. Nochmaliges Anklicken kehrt die Reihenfolge um. In der Profiltabelle öffnet ein Klick auf die Zeile den Editor. Der Pfeil rechts startet den Export. Die drei Punkte öffnen das Aktionsmenü.
+
+Beim Erstellen oder Bearbeiten eines Profils filtert die Suche sofort nach Name, Entitäts-ID und Integration. Über „Integration“ kannst du die Treffer zusätzlich einschränken. Klicke auf eine Entitätszeile, um die Auswahl umzuschalten. „Nur Auswahl“ zeigt alle markierten Einträge und setzt Suchtext und Integrationsfilter zurück. Die Zuordnung der Entitäten erfolgt über das Entitätsregister per WebSocket. Bei fehlendem Zugriff bleiben Suche nach Name und ID sowie Export verfügbar.
