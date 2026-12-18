@@ -1,5 +1,15 @@
 # Änderungen
 
+## 20261218.121749
+
+### Deutsch
+
+- In der Profilübersicht entfällt die zusätzliche Quellenzeile. Beim Bearbeiten bleibt die Quelle sichtbar und änderbar.
+
+### English
+
+- Removed the extra source line from the profile list. You can still view and change the source in the editor.
+
 ## 20261218.105649
 
 ### Deutsch

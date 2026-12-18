@@ -106,8 +106,6 @@ function draw(){
   const row=box.insertRow(),title=row.insertCell(),edit=make('button',name,'editName');
   edit.setAttribute('aria-label',name+' bearbeiten');
   title.append(edit,make('small',period+' · '+format+' · '+count+(count===1?' Entität':' Entitäten'),'mobile'));
-  if(p.source==='file')title.append(make('div','Dateiinhalt · '+p.ids[0]));
-  else if(p.ids.some(isFile))title.append(make('div','Entitätsverlauf'));
   row.insertCell().textContent=period;row.insertCell().textContent=count;
   row.insertCell().append(make('span',format,'format'));
   const actions=make('div','','actions');

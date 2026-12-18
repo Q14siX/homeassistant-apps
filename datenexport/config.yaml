@@ -1,5 +1,5 @@
 name: Datenexport
-version: "20261218.105649"
+version: "20261218.121749"
 slug: datenexport
 description: Exportprofile für Entitätsverläufe und CSV-Zählerstände
 arch: [aarch64, amd64]
