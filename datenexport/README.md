@@ -1,7 +1,155 @@
 # Datenexport
 
-![Datenexport](https://raw.githubusercontent.com/Q14siX/homeassistant-apps/main/datenexport/logo.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Q14siX/homeassistant-apps/main/datenexport/logo.png" alt="Datenexport" width="300" />
+</p>
 
-Exportprofile für Home Assistant als CSV oder JSON. Wähle Entitäten und Zeitraum einmal aus und starte spätere Downloads mit einem Klick.
+[Deutsch](#deutsch) · [English](#english) · [Änderungen / Changelog](./CHANGELOG.md)
 
-[Installation und Bedienung](DOCS.md) · [Änderungen](CHANGELOG.md)
+## Deutsch
+
+Mit **Datenexport** lädst du den Verlauf ausgewählter Home-Assistant-Entitäten als **CSV oder JSON** herunter. Speichere Entitäten, Zeitraum und Format einmal als Profil. Danach genügt ein Klick auf **Herunterladen**.
+
+Für eine monatliche Stromauswertung kannst du beispielsweise den Zählerstand und den Verbrauch in einem Profil zusammenfassen. Wählst du **Vormonat**, enthält ein Download im Januar die verfügbaren Einträge vom 1. bis 31. Dezember. Im Februar erfasst dasselbe Profil den Januar.
+
+### Installation
+
+Du benötigst Home Assistant mit Supervisor und App-Store auf **aarch64** oder **amd64**. Für den Export müssen die gewünschten Entitäten im Verlauf aufgezeichnet werden. Die gleichnamige Custom Integration ist für die App nicht erforderlich.
+
+1. [Repository zu Home Assistant hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQ14siX%2Fhomeassistant-apps). Ist es bereits eingerichtet, gehe direkt zum nächsten Schritt.
+2. Öffne **Einstellungen → Apps → App installieren**. Wähle im Menü **⋮** die Option **Nach Aktualisierungen suchen**.
+3. Suche **Datenexport**, installiere die App und starte sie.
+4. Öffne die **Benutzeroberfläche**. Aktiviere bei Bedarf **In der Seitenleiste anzeigen**.
+
+Zum manuellen Hinzufügen findest du im App-Store unter **⋮ → Repositories** das Eingabefeld für `https://github.com/Q14siX/homeassistant-apps`. Für eine lokale Installation gibt es eine [separate Anleitung](./DOCS.md#alternative-lokale-installation). Die lokale und die Repository-Installation speichern ihre Profile getrennt.
+
+### Ein Profil anlegen und erneut verwenden
+
+1. Wähle **+ Neues Profil** und vergib einen eindeutigen Namen, etwa **Strom · Vormonat**.
+2. Wähle den Zeitraum und das Dateiformat.
+3. Suche nach Namen oder Entitäts-ID. Hake die gewünschten Entitäten an. Die Auswahl bleibt bei weiteren Suchanfragen erhalten.
+4. Prüfe mit **Nur Auswahl** die markierten Entitäten und klicke auf **Profil speichern**.
+5. Klicke beim Profil auf **Herunterladen**. Für einen späteren Export mit aktuellen Daten klicke erneut auf diesen Button.
+
+**Datei erneut laden** lädt dieselbe bereits erzeugte Datei noch einmal herunter. Über **Bearbeiten** kannst du ein Profil ändern oder nach Bestätigung löschen.
+
+### Welcher Zeitraum passt?
+
+| Auswahl | Enthaltene Zeit |
+| --- | --- |
+| Heute | Ab Mitternacht bis jetzt |
+| Gestern | Der vollständige vorherige Kalendertag |
+| Letzte 24 Stunden | Die zurückliegenden 24 Stunden |
+| Letzte 7 Tage | Die zurückliegenden 168 Stunden |
+| Letzte X Tage | Die letzten X × 24 Stunden, zum Beispiel 720 Stunden bei 30 Tagen |
+| Laufender Monat | Ab dem Monatsersten um Mitternacht bis jetzt |
+| Vormonat | Der vollständige vorherige Kalendermonat |
+| Fester Zeitraum | Gewählter Beginn und gewähltes Ende einschließlich der letzten Sekunde |
+| Alle verfügbaren Daten | Alle noch abrufbaren Verlaufseinträge der ausgewählten Entitäten bis jetzt |
+
+Die App verwendet die angezeigte **Zeitzone von Home Assistant**. Bei einer Zeitumstellung kann „Gestern“ 23 oder 25 Stunden umfassen. Für eine doppelt vorkommende Uhrzeit im Herbst verwendet die App bei fester Eingabe das erste Vorkommen.
+
+### Dateien und Zeitstempel
+
+- **CSV** eignet sich für Excel und Numbers. Die Spalten sind Ortszeit mit UTC-Versatz, Zeitstempel UTC, Entitäts-ID, Name, Wert und Einheit. Wähle beim Import UTF-8, Semikolon als Trennzeichen und Dezimalkomma. Ein führendes Apostroph schützt Textfelder, die eine Tabellenkalkulation als Formel auslegen könnte.
+- **JSON** enthält die von Home Assistant gelieferten Verlaufsobjekte einschließlich ihrer verfügbaren Attribute. Das Format eignet sich für Skripte und eigene Auswertungen.
+
+Die App sortiert die Einträge chronologisch nach `last_updated`, ersatzweise nach `last_changed`. Auch eine Änderung von Attributen kann einen Eintrag mit demselben Messwert erzeugen.
+
+### Vollständigkeit prüfen
+
+**Alle verfügbaren Daten** reicht so weit zurück, wie der Recorder die Verlaufseinträge aufbewahrt. Langzeitstatistiken sind ausgenommen. Die App schätzt keine Werte und ergänzt keinen Startwert. Ein unveränderter Zähler kann deshalb im gewählten Zeitraum fehlen.
+
+Prüfe vor einer Monatsauswertung in **Verlauf**, ob die benötigten Einträge noch vorhanden sind. Ein erfolgreicher Download allein belegt keine lückenlose Aufzeichnung. Beim Stromzähler sind die exportierten Zählerstände einzelne Ablesungen. Die App berechnet daraus keinen Monatsverbrauch.
+
+### Speicherung und Zugriff
+
+Die App verwendet Home Assistant Ingress und liest Konfiguration, Entitäten und Verlauf über den Supervisor mit administrativen Core-Rechten. Beschränke den Zugriff auf vertrauenswürdige Administratoren. Du brauchst weder einen persönlichen API-Schlüssel noch einen externen Port.
+
+Die Profile liegen gemeinsam unter `/data/profiles.json` im Datenbereich der App. Sie bleiben bei Neustarts und regulären Updates erhalten. Sichere die App vor einer Deinstallation. Die Exportdatei wird vorübergehend auf dem Server erstellt und nach der Übertragung entfernt. Bewahre heruntergeladene Dateien geschützt auf, besonders wenn sie Standort- oder Anwesenheitsdaten enthalten.
+
+### Häufige Probleme
+
+| Beobachtung | Was du prüfen kannst |
+| --- | --- |
+| Keine Einträge oder einzelne Entitäten fehlen | Prüfe Zeitraum, Entitäts-ID und Recorder-Aufbewahrung. Vergleiche denselben Zeitraum in **Verlauf**. |
+| Der Download startet auf dem Smartphone nicht | Öffne Home Assistant direkt im Browser und starte den Export dort. |
+| Der Export dauert zu lange | Teile den Zeitraum auf oder wähle weniger Entitäten. Prüfe freien Speicher auf dem Server und im Browser. Es läuft jeweils ein Export. |
+| Das Profil wurde zwischenzeitlich geändert | Lade die Seite neu und prüfe die gemeinsam gespeicherten Einstellungen. |
+
+---
+
+## English
+
+**Datenexport** downloads the history of selected Home Assistant entities as **CSV or JSON**. Save the entities, time range and format in a profile once. Click **Herunterladen** (Download) whenever you need a fresh file.
+
+For example, create a profile for your electricity meter and consumption sensor. With **Vormonat** (Previous month), a download in January includes available records from December 1 through December 31. In February, the same profile covers January.
+
+### Installation and requirements
+
+You need Home Assistant with Supervisor and the app store on **aarch64** or **amd64**. Home Assistant must record history for the selected entities. The app works independently of the custom integration with the same name.
+
+1. [Add this repository to Home Assistant](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQ14siX%2Fhomeassistant-apps). Skip this step if you already use it.
+2. Open **Settings → Apps → Install app**. Choose **Check for updates** from the **⋮** menu.
+3. Find **Datenexport**, install it and start it.
+4. Select **Open web UI**. Enable **Show in sidebar** if you want quick access.
+
+To add the repository manually, open **⋮ → Repositories** in the app store and enter `https://github.com/Q14siX/homeassistant-apps`. For a local installation, copy the complete `datenexport` folder into `/local_apps/` and check for updates in the app store. Local and repository installations maintain separate profiles.
+
+### Create and reuse a profile
+
+The app interface is in German. The steps below use the labels you will see on screen.
+
+1. Click **+ Neues Profil** (New profile) and enter a unique name, such as **Electricity · Previous month**.
+2. Choose **Zeitraum** (Time range) and **Dateiformat** (File format).
+3. Search by name or entity ID. Select the entities you want. Your selections persist across searches.
+4. Click **Nur Auswahl** (Selected only) to review the list, then **Profil speichern** (Save profile).
+5. Click **Herunterladen** (Download) on the profile. Click it again later to generate a fresh export.
+
+**Datei erneut laden** downloads the same file again. Use **Bearbeiten** (Edit) to change a profile or **Löschen** (Delete) to remove it after confirmation.
+
+### Choose a time range
+
+| German label | Time covered |
+| --- | --- |
+| Heute | Today from midnight until now |
+| Gestern | The entire previous calendar day |
+| Letzte 24 Stunden | The preceding 24 hours |
+| Letzte 7 Tage | The preceding 168 hours |
+| Letzte X Tage | The previous X × 24 hours, for example 720 hours for 30 days |
+| Laufender Monat | From midnight on the first day of this month until now |
+| Vormonat | The entire previous calendar month |
+| Fester Zeitraum | A fixed interval including the start and the entire final second |
+| Alle verfügbaren Daten | All available history for the selected entities up to now |
+
+The app uses the displayed **Home Assistant time zone**. Yesterday can span 23 or 25 hours when daylight saving time changes. If a local time occurs twice in autumn, a fixed interval uses its first occurrence.
+
+### Files and timestamps
+
+- **CSV** works with Excel and Numbers. Columns contain local time with UTC offset, UTC timestamp, entity ID, name, value and unit. Import using UTF-8, a semicolon delimiter and a decimal comma. Text that a spreadsheet might interpret as a formula gets a leading apostrophe.
+- **JSON** includes the history objects returned by Home Assistant and their available attributes. Use it for scripts or custom analysis.
+
+The app sorts records chronologically by `last_updated`, falling back to `last_changed`. An attribute change can produce another record with the same measurement.
+
+### Check coverage
+
+**Alle verfügbaren Daten** goes back as far as Recorder retains the history. Long-term statistics are excluded. The app does not estimate values or insert an initial reading. A meter with no changes during the selected period may therefore be absent.
+
+Before using a monthly export, check **History** for the relevant dates. A successful download can still contain gaps. Electricity meter readings are individual observations. The app does not calculate monthly consumption from them.
+
+### Storage and access
+
+The app uses Home Assistant Ingress and reads configuration, entities and history through Supervisor with administrative Core permissions. Restrict access to trusted administrators. No personal API key or external port is required.
+
+Profiles are shared and stored in `/data/profiles.json` inside the app. They survive restarts and regular updates. Back up the app before uninstalling it. The server creates a temporary export file and removes it after transfer. Keep downloaded files private, especially if they include location or occupancy data.
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| No records or missing entities | Check the time range, entity IDs and Recorder retention. Compare the same interval in **History**. |
+| The download does not start on mobile | Open Home Assistant directly in a browser and try again. |
+| The export takes too long | Split the interval or select fewer entities. Check server storage and browser memory. Only one export runs at a time. |
+| Someone changed the profile | Reload the page and review the shared settings. |
+
+[Deutsch](#deutsch) · [English](#english)
