@@ -12,6 +12,16 @@ Mit **Datenexport** lädst du den Verlauf ausgewählter Home-Assistant-Entitäte
 
 Für eine monatliche Stromauswertung kannst du beispielsweise den Zählerstand und den Verbrauch in einem Profil zusammenfassen. Wählst du **Vormonat**, enthält ein Download im Januar die verfügbaren Einträge vom 1. bis 31. Dezember. Im Februar erfasst dasselbe Profil den Januar.
 
+### Dateiinhalt oder Entitätsverlauf
+
+Wähle im Profil eine Entität der Integration **Datei**, etwa `notify.file`. **Entitätsverlauf** exportiert die Recorder-Zustände. **Dateiinhalt** liest das Zählerprotokoll des Blueprints. Bei einem vorhandenen Profil öffnest du **Quelle ändern**. Bestehende Profile behalten zunächst den Entitätsverlauf.
+
+Wähle Zeitraum und Format. Mit **Vorschau laden** siehst du die letzten 50 passenden Zeilen. Der Download enthält alle Treffer. Die Zeitfilter verwenden den Erfassungszeitpunkt in der Home-Assistant-Zeitzone, einschließlich der angegebenen Endsekunde. Bei der Zeitumstellung sind doppelte Ortszeiten ohne UTC-Versatz nicht eindeutig. Testläufe kannst du ausschließen. Fehlende Werte bleiben leer. Die App überspringt Protokollzeilen und meldet die Anzahl ungültiger Zeilen. Für eine Datei verwendest du ein eigenes Profil. Die Auswahl von Dateiinhalt ersetzt weitere Entitäten in diesem Profil.
+
+Unterstützt werden UTF-8-CSV-Dateien unter `/config` mit Semikolon und fünf oder sechs Spalten (Erfassung, Sensor-ID, Wert, Einheit, optional letzte Sensormeldung, Status). Versteckte Pfade und symbolische Links sind ausgeschlossen. Die Quelldatei bleibt unverändert.
+
+**Zugriff:** Die App erhält Lesezugriff auf das ganze Home-Assistant-Konfigurationsverzeichnis. Sie ordnet die Entität über das Register dem Eintrag der Datei-Integration in `.storage/core.config_entries` zu. Diese interne Datei kann Zugangsdaten anderer Integrationen enthalten. Sie wird lokal eingelesen und weder an den Browser übertragen noch ins Profil kopiert. Die Zuordnung wird vor jedem Export geprüft. Bei geänderten internen Formaten kann eine Anpassung nötig sein. Bei einer neu angelegten Entität das Profil prüfen und erneut speichern.
+
 ### Installation
 
 Du benötigst Home Assistant mit Supervisor und App-Store auf **aarch64** oder **amd64**. Für den Export müssen die gewünschten Entitäten im Verlauf aufgezeichnet werden. Die gleichnamige Custom Integration ist für die App nicht erforderlich.
@@ -53,7 +63,11 @@ Klicke auf einen Spaltenkopf, um die Tabelle zu sortieren. Ein zweiter Klick keh
 
 Die App verwendet die angezeigte **Zeitzone von Home Assistant**. Bei einer Zeitumstellung kann „Gestern“ 23 oder 25 Stunden umfassen. Für eine doppelt vorkommende Uhrzeit im Herbst verwendet die App bei fester Eingabe das erste Vorkommen.
 
-### Dateien und Zeitstempel
+### Spalten beim Export des Dateiinhalts
+
+Die App ermittelt den Dateipfad automatisch. Für **Alle verfügbaren Daten** zählen die in der CSV enthaltenen Ablesungen bis jetzt, auch nach Ablauf der Recorder-Aufbewahrung. Die Reihenfolge entspricht der Quelldatei. Der Download enthält Erfassungszeitpunkt, Sensor-ID, Zählerstand, Einheit, letzte Sensormeldung und Status. In Excel sind beide Zeitangaben Datumszellen. Fehlt die letzte Sensormeldung in älteren Dateien, bleibt das Feld leer. Die App entfernt die Protokollzeilen nur im Export.
+
+### Dateien und Zeitstempel beim Entitätsverlauf
 
 - **Excel · XLSX** ist bei neuen Profilen voreingestellt. Ortszeit und UTC sind echte Datumszellen, etwa `08.12.2026 04:12:09`. Du kannst sie sortieren, filtern und für Berechnungen verwenden. Bestehende Profile behalten ihr Format. Für einen Wechsel öffne die Profilzeile, wähle unter **Dateiformat** den Eintrag **Excel · XLSX** und speichere.
 - **CSV** verwendet ebenfalls `TT.MM.JJJJ hh:mm:ss`. Beide Tabellenformate enthalten Ortszeit, Zeitstempel UTC, Entitäts-ID, Name, Wert, Einheit und UTC-Versatz. Bei der Zeitumstellung unterscheidet die UTC-Spalte doppelte Ortszeiten. Für CSV gilt das deutsche Datumsformat. Wähle beim Import UTF-8, Semikolon als Trennzeichen und Dezimalkomma. Ein führendes Apostroph schützt Textfelder, die eine Tabellenkalkulation als Formel auslegen könnte.
@@ -61,7 +75,7 @@ Die App verwendet die angezeigte **Zeitzone von Home Assistant**. Bei einer Zeit
 
 CSV und XLSX lassen Sekundenbruchteile weg. JSON behält die ursprüngliche Genauigkeit bei. Die App sortiert die Einträge chronologisch nach `last_updated`, ersatzweise nach `last_changed`. Auch eine Änderung von Attributen kann einen Eintrag mit demselben Messwert erzeugen.
 
-### Vollständigkeit prüfen
+### Vollständigkeit des Entitätsverlaufs prüfen
 
 **Alle verfügbaren Daten** reicht so weit zurück, wie der Recorder die Verlaufseinträge aufbewahrt. Langzeitstatistiken sind ausgenommen. Die App schätzt keine Werte und ergänzt keinen Startwert. Ein unveränderter Zähler kann deshalb im gewählten Zeitraum fehlen.
 
@@ -90,6 +104,12 @@ Die Profile liegen gemeinsam unter `/data/profiles.json` im Datenbereich der App
 **Datenexport** downloads the history of selected Home Assistant entities as **Excel (XLSX), CSV or JSON**. Save the entities, time range and format in a profile once. Click **Herunterladen** (Download) whenever you need a fresh file.
 
 For example, create a profile for your electricity meter and consumption sensor. With **Vormonat** (Previous month), a download in January includes available records from December 1 through December 31. In February, the same profile covers January.
+
+### File contents or entity history
+
+Select a File entity and choose **Dateiinhalt** for the meter CSV or **Entitätsverlauf** for Recorder states. Existing profiles keep their history mode until changed via **Quelle ändern**. Use one profile per file. Select the time range and format, optionally exclude test rows and preview the last 50 matches. Downloads include all matching readings by capture time. Local times during the autumn clock change can be ambiguous.
+
+The app mounts the entire Home Assistant configuration directory read-only. It uses the registry and the internal `.storage/core.config_entries` file, which may contain credentials, to resolve the actual file locally. Configuration contents are not sent to the browser. Internal format changes may require updates. Only semicolon-delimited UTF-8 meter logs with five or six fields under `/config` are supported. Hidden paths and symlinks are excluded.
 
 ### Installation and requirements
 
@@ -134,7 +154,11 @@ The app interface is in German. The steps below use the labels you will see on s
 
 The app uses the displayed **Home Assistant time zone**. Yesterday can span 23 or 25 hours when daylight saving time changes. If a local time occurs twice in autumn, a fixed interval uses its first occurrence.
 
-### Files and timestamps
+### File content columns
+
+The app resolves the path automatically. **Alle verfügbaren Daten** includes readings up to now that are still present in the CSV, independently of Recorder retention. Exports follow file order and include capture time, sensor ID, meter reading, unit, last sensor report and status. Both timestamps are native Excel date cells. Missing report times remain blank. Home Assistant log lines are excluded from the download without editing the source.
+
+### Entity history files and timestamps
 
 - **Excel · XLSX** is the default for new profiles. Local and UTC timestamps are native Excel date cells displayed as `08.12.2026 04:12:09`. You can sort, filter and calculate with them. Existing profiles keep their format. To switch, click the profile row, select **Excel · XLSX** under **Dateiformat** and save.
 - **CSV** uses the German date format `DD.MM.YYYY hh:mm:ss`. Both spreadsheet formats include local time, UTC timestamp, entity ID, name, value, unit and UTC offset. Use the UTC column to distinguish repeated local times when daylight saving time ends. Import using UTF-8, a semicolon delimiter and a decimal comma. Text that a spreadsheet might interpret as a formula gets a leading apostrophe.
@@ -142,7 +166,7 @@ The app uses the displayed **Home Assistant time zone**. Yesterday can span 23 o
 
 CSV and XLSX omit fractional seconds. JSON retains the original precision. The app sorts records chronologically by `last_updated`, falling back to `last_changed`. An attribute change can produce another record with the same measurement.
 
-### Check coverage
+### Check entity history coverage
 
 **Alle verfügbaren Daten** goes back as far as Recorder retains the history. Long-term statistics are excluded. The app does not estimate values or insert an initial reading. A meter with no changes during the selected period may therefore be absent.
 

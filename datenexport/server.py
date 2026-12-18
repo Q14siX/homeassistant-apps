@@ -35,7 +35,7 @@ def core(path):
         return json.load(r)
 
 
-def registry():
+def registry(files=False):
     """Only expose entity-to-platform mappings, never the full registry."""
     import websocket
     from contextlib import closing
@@ -50,6 +50,9 @@ def registry():
         result = json.loads(ws.recv())
         if result.get('id') != 1 or not result.get('success'):
             raise Invalid('Entity registry unavailable')
+        if files:
+            return {e['entity_id']:e['config_entry_id'] for e in result['result']
+                    if e.get('platform')=='file' and e.get('config_entry_id') and not e.get('disabled_by')}
         return {entry['entity_id']: entry['platform'] for entry in result['result']
                 if entry.get('platform') and entry.get('entity_id')}
 
@@ -118,6 +121,9 @@ def change(data, zone):
                 raise Invalid('Dieser Profilname ist bereits vergeben.')
             p = dict(id=key or uuid.uuid4().hex, revision=uuid.uuid4().hex,
                      name=name, ids=list(dict.fromkeys(ids)),period=data['period'],format=data['format'])
+            if data.get('source')=='file':
+                entry,_=file_source({'ids':p['ids']})
+                p.update(source='file',entry=entry,tests=data.get('tests') is not False)
             if p['period']=='days':
                 p['days']=data.get('days')
             if p['period']=='fixed':
@@ -276,6 +282,178 @@ def export(p,zone):
         raise
 
 
+ROOT = Path('/homeassistant')
+
+
+def file_source(d):
+    """Derive the file from the registered entity, never a path from the browser."""
+    ids=d.get('ids')
+    if not isinstance(ids,list) or len(ids)!=1 or not isinstance(ids[0],str) or not ids[0].startswith(('notify.','sensor.')):
+        raise Invalid('Pro Dateiprofil genau eine Datei-Entität wählen.')
+    try:
+        entry_id=registry(files=True).get(ids[0])
+    except Exception:
+        raise Invalid('Entitätsregister nicht erreichbar. Bitte erneut versuchen.') from None
+    if not entry_id:
+        raise Invalid('Die ausgewählte Datei-Entität ist nicht mehr registriert.')
+    if d.get('entry') and d['entry']!=entry_id:
+        raise Invalid('Die Zuordnung hat sich geändert. Bitte Profil überprüfen und neu speichern.')
+    try:
+        with os.fdopen(open_relative(('.storage','core.config_entries')),'rb') as src:
+            matches=[item for item in json.load(src)['data']['entries']
+                     if item.get('domain')=='file' and item.get('entry_id')==entry_id]
+        if len(matches)!=1:
+            raise ValueError
+        cfg={**matches[0]['data'],**matches[0].get('options',{})}
+        path=Path(cfg['file_path'])
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        raise Invalid('Dateizuordnung nicht lesbar. App aktualisieren und die Datei-Integration prüfen.') from None
+    if cfg.get('platform')!=ids[0].split('.')[0]:
+        raise Invalid('Datei-Entität und Konfiguration stimmen nicht überein.')
+    if not path.is_relative_to('/config') or path.suffix.lower()!='.csv' or any(part.startswith('.') for part in path.parts[2:]):
+        raise Invalid('Unterstützt werden CSV-Zählerprotokolle unter /config ohne versteckte Ordner.')
+    return entry_id,path.relative_to('/config')
+
+
+def open_relative(parts):
+    """Open below the mounted config directory without following symbolic links."""
+    flags=os.O_RDONLY | os.O_NOFOLLOW
+    directory=os.open(ROOT,flags | os.O_DIRECTORY)
+    try:
+        for folder in parts[:-1]:
+            child=os.open(folder,flags | os.O_DIRECTORY,dir_fd=directory)
+            os.close(directory)
+            directory=child
+        return os.open(parts[-1],flags | os.O_NONBLOCK,dir_fd=directory)
+    finally:
+        os.close(directory)
+
+
+COLUMNS = ['Erfassungszeitpunkt','Sensor-ID','Zählerstand','Einheit','Letzte Sensormeldung','Status']
+
+
+def meter_time(value,zone):
+    try:
+        return datetime.strptime(value,DISPLAY)
+    except ValueError:
+        if 'T' not in value:
+            raise
+        parsed=datetime.fromisoformat(value)
+        if parsed.tzinfo is None:
+            raise ValueError
+        return parsed.astimezone(zone).replace(tzinfo=None,microsecond=0)
+
+
+def readings(d, stats):
+    import stat
+    _,filename=file_source(d)
+    zone=d['zone']
+    start,end=bounds(d,zone)
+    try:
+        fd = open_relative(filename.parts)
+    except OSError:
+        raise Invalid('Die zugeordnete CSV-Datei fehlt oder ist nicht lesbar. Erste Ablesung und Dateifreigabe prüfen.')
+    with os.fdopen(fd,'rb') as src:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise Invalid('Eine reguläre CSV-Datei ist erforderlich.')
+        while raw := src.readline(16385):
+            if len(raw)>16384:
+                raise Invalid('Unerwartet lange Zeile in der Zählerdatei.')
+            try:
+                line=raw.decode('utf-8-sig').strip()
+                if not line or line.startswith(('Erfassungszeitpunkt;', 'Home Assistant notifications (Log started:')) or not line.strip('-'):
+                    continue
+                row=next(csv.reader([line],delimiter=';',strict=True))
+                if len(row)==5:
+                    row.insert(4,'')
+                stamp,sensor,value,unit,reported,status=row
+                stamp=meter_time(stamp,zone)
+                reported=meter_time(reported,zone) if reported else None
+                if (not re.fullmatch(r'sensor\.[a-z0-9_]+',sensor) or
+                    not re.fullmatch(r'[A-Z0-9_]+',status) or len(unit)>50 or
+                    (not value and not status.endswith('_FEHLT')) or
+                    (value and not re.fullmatch(r'-?\d{1,30}(?:[.,]\d{1,30})?',value))):
+                    raise ValueError
+            except (ValueError,OverflowError,csv.Error,StopIteration):
+                stats['invalid']+=1
+                continue
+            if (start<=stamp.replace(tzinfo=zone).astimezone(UTC)<end and
+                (d.get('tests',True) or not status.startswith('TEST'))):
+                yield stamp,sensor,value.replace('.',','),unit,reported,status
+
+
+def meter_export(d):
+    from collections import deque
+    from contextlib import ExitStack
+    import xlsxwriter
+    fmt=d.get('format')
+    stats={'invalid':0,'count':0}
+    if fmt=='preview':
+        preview=deque(maxlen=50)
+        for row in readings(d,stats):
+            stats['count']+=1
+            preview.append([x.strftime(DISPLAY) if isinstance(x,datetime) else x or '' for x in row])
+        return dict(stats,rows=list(reversed(preview)))
+    if fmt not in MIME:
+        raise Invalid('Dateiformat prüfen.')
+    binary=fmt=='xlsx'
+    out=tempfile.TemporaryFile(dir=DB.parent,**({} if binary else dict(mode='w+',encoding='utf-8',newline='')))
+    try:
+        with ExitStack() as stack:
+            if binary:
+                book=stack.enter_context(xlsxwriter.Workbook(out,{'constant_memory':True,'tmpdir':str(DB.parent)}))
+                style=Excel(book)
+                number=book.add_format({'num_format':'0.0#############'})
+            elif fmt=='csv':
+                out.write('\ufeff')
+                writer=csv.writer(out,delimiter=';')
+                writer.writerow(COLUMNS)
+            else:
+                out.write('[')
+            for i,row in enumerate(readings(d,stats)):
+                if not i%10000 and shutil.disk_usage(DB.parent).free<128*1024*1024:
+                    raise Invalid('Zu wenig Speicherplatz für den Export.')
+                if binary:
+                    pos=i%SHEET_ROWS+1
+                    if pos==1:
+                        sheet=book.add_worksheet('Zählerstände '+str(i//SHEET_ROWS+1))
+                        sheet.freeze_panes(1,1)
+                        sheet.set_row(0,24)
+                        for col,width in enumerate((25,54,20,13,26,27)):
+                            sheet.set_column(col,col,width)
+                        sheet.write_row(0,0,COLUMNS,style.header)
+                    for col,val in enumerate(row):
+                        if isinstance(val,datetime):
+                            sheet.write_datetime(pos,col,val,style.date)
+                        elif col==2 and val and len(val.replace(',','').lstrip('-'))<=15:
+                            sheet.write_number(pos,col,float(val.replace(',','.')),number)
+                        elif val:
+                            sheet.write_string(pos,col,val)
+                    if pos==SHEET_ROWS:
+                        sheet.autofilter(0,0,pos,5)
+                else:
+                    fields=[v.strftime(DISPLAY) if isinstance(v,datetime) else v or '' for v in row]
+                    if fmt=='csv':
+                        fields[3]=safe(fields[3])
+                        writer.writerow(fields)
+                    else:
+                        out.write((',' if i else '')+json.dumps(dict(zip(COLUMNS,fields)),ensure_ascii=False))
+                stats['count']+=1
+            if not stats['count']:
+                raise Invalid('Keine passenden Ablesungen. Übersprungene ungültige Zeilen: '+str(stats['invalid']))
+            if binary and pos!=SHEET_ROWS:
+                sheet.autofilter(0,0,pos,5)
+            if fmt=='json':
+                out.write(']')
+        out.flush()
+        out.seek(0)
+        return out,{'X-File':'Zaehlerstaende_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'.'+fmt,
+                    'X-Count':str(stats['count']),'X-Invalid':str(stats['invalid'])}
+    except Exception:
+        out.close()
+        raise
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -320,6 +498,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(413)
             d=json.loads(self.rfile.read(n))
             zone=ZoneInfo(core('config')['time_zone'])
+            if self.path=='/meter':
+                if d.get('period') not in PERIODS:
+                    raise Invalid('Zeitraum prüfen.')
+                if not BUSY.acquire(False):
+                    raise Invalid('Ein Export läuft bereits.')
+                try:
+                    return self.send(meter_export(dict(d,format='preview',zone=zone)))
+                finally:
+                    BUSY.release()
             if self.path=='/save':
                 return self.send(change(d,zone))
             if self.path=='/export':
@@ -329,7 +516,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not BUSY.acquire(False):
                     raise Invalid('Ein Export läuft bereits.')
                 try:
-                    body,headers=export(p,zone)
+                    body,headers=meter_export(dict(p,zone=zone)) if p.get('source')=='file' else export(p,zone)
                     with body:
                         return self.send(body,MIME[p['format']],headers=headers)
                 finally:

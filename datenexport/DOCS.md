@@ -12,6 +12,16 @@ Lokale App für Home Assistant OS mit Supervisor auf aarch64 oder amd64. Die gle
 2. Unter Einstellungen → Apps → App installieren im Menü ⋮ nach Updates suchen. Unter „Lokale Apps“ Datenexport auswählen und installieren. Der erste Build benötigt Internet für das Python-Basisimage und die Zeitzonendaten.
 3. App starten und „In der Seitenleiste anzeigen“ aktivieren. Über „Benutzeroberfläche öffnen“ aufrufen.
 
+### Dateiinhalt oder Entitätsverlauf
+
+Wähle im Profil eine Entität der Integration **Datei**, etwa `notify.file`. **Entitätsverlauf** exportiert die Recorder-Zustände. **Dateiinhalt** liest das Zählerprotokoll des Blueprints. Bei einem vorhandenen Profil öffnest du **Quelle ändern**. Bestehende Profile behalten zunächst den Entitätsverlauf.
+
+Wähle Zeitraum und Format. Mit **Vorschau laden** siehst du die letzten 50 passenden Zeilen. Der Download enthält alle Treffer. Die Zeitfilter verwenden den Erfassungszeitpunkt in der Home-Assistant-Zeitzone, einschließlich der angegebenen Endsekunde. Bei der Zeitumstellung sind doppelte Ortszeiten ohne UTC-Versatz nicht eindeutig. Testläufe kannst du ausschließen. Fehlende Werte bleiben leer. Die App überspringt Protokollzeilen und meldet die Anzahl ungültiger Zeilen. Für eine Datei verwendest du ein eigenes Profil. Die Auswahl von Dateiinhalt ersetzt weitere Entitäten in diesem Profil.
+
+Unterstützt werden UTF-8-CSV-Dateien unter `/config` mit Semikolon und fünf oder sechs Spalten (Erfassung, Sensor-ID, Wert, Einheit, optional letzte Sensormeldung, Status). Versteckte Pfade und symbolische Links sind ausgeschlossen. Die Quelldatei bleibt unverändert.
+
+**Zugriff:** Die App erhält Lesezugriff auf das ganze Home-Assistant-Konfigurationsverzeichnis. Sie ordnet die Entität über das Register dem Eintrag der Datei-Integration in `.storage/core.config_entries` zu. Diese interne Datei kann Zugangsdaten anderer Integrationen enthalten. Sie wird lokal eingelesen und weder an den Browser übertragen noch ins Profil kopiert. Die Zuordnung wird vor jedem Export geprüft. Bei geänderten internen Formaten kann eine Anpassung nötig sein. Bei einer neu angelegten Entität das Profil prüfen und erneut speichern.
+
 ## Profile
 
 „Neues Profil“ wählen, Namen vergeben und einen Zeitraum festlegen. Beispielsweise „Tibber Strom“ mit „Vormonat“ und CSV. Zählerstand und Verbrauch über die Suche einzeln auswählen. „Nur Auswahl“ zeigt die markierten Entitäten. „Profil speichern“ drücken. Ein Klick auf „Herunterladen“ erzeugt die Datei jeweils neu.

@@ -106,6 +106,8 @@ function draw(){
   const row=box.insertRow(),title=row.insertCell(),edit=make('button',name,'editName');
   edit.setAttribute('aria-label',name+' bearbeiten');
   title.append(edit,make('small',period+' · '+format+' · '+count+(count===1?' Entität':' Entitäten'),'mobile'));
+  if(p.source==='file')title.append(make('div','Dateiinhalt · '+p.ids[0]));
+  else if(p.ids.some(isFile))title.append(make('div','Entitätsverlauf'));
   row.insertCell().textContent=period;row.insertCell().textContent=count;
   row.insertCell().append(make('span',format,'format'));
   const actions=make('div','','actions');
@@ -129,6 +131,7 @@ async function run(p){
   if(!r.headers.get('Content-Type')?.startsWith({csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[p.format]))throw Error('Sitzung abgelaufen. Bitte App neu laden.');
   const missing=Number(r.headers.get('X-Missing'));
   status(p.name+' · '+(r.headers.has('X-Count')?r.headers.get('X-Count')+' Einträge.':'Export erstellt.')+(missing?' Ohne Einträge: '+missing+' von '+p.ids.length+'. ':' '));
+  if(Number(r.headers.get('X-Invalid')))$('status').append('Ungültige Zeilen übersprungen: '+r.headers.get('X-Invalid')+'. ');
   const a=make('a','Datei erneut laden');url=URL.createObjectURL(await r.blob());a.href=url;a.download=r.headers.get('X-File')||'Datenexport.'+p.format;$('status').append(a);a.click()
  }catch(e){status(e.message)}finally{lock(false)}
 }
@@ -138,6 +141,10 @@ function editor(p={}){
  $('title').textContent=p.id?'Profil bearbeiten':'Neues Profil';
  $('name').value=p.name||'';$('period').value=p.period||'previous';$('format').value=p.format||'xlsx';
  $('days').value=p.days||30;$('start').value=p.start||'';$('end').value=p.end||'';$('search').value='';
+ fileId=p.source==='file'?p.ids[0]:null;
+
+ $('mTest').checked=p.tests!==false;
+ showSources();
  $('remove').hidden=!p.id;$('period').onchange();setupFilter();refresh();window.scrollTo(0,0)
 }
 function integrationName(key){
@@ -169,7 +176,13 @@ function list(){
   const {id,name,checked,integration}=item,row=box.insertRow(),c=make('input','');
   c.type='checkbox';c.checked=checked;c.setAttribute('aria-label',name+' · '+id);
   c.onchange=()=>{
-   if(c.checked)selected.add(id);else selected.delete(id);
+   if(c.checked&&isFile(id)){c.checked=false;chooseSource(id);return}
+   if(c.checked&&fileId){
+    if(!confirm('Zum Entitätsverlauf wechseln und die Dateiauswahl ersetzen?')){c.checked=false;return}
+    selected.clear();fileId=null;selected.add(id);showSources();list();return
+   }
+   if(c.checked)selected.add(id);else{selected.delete(id);if(fileId===id)fileId=null}
+   showSources();
    $('count').textContent=selected.size+' ausgewählt';
    if(only||order.entityTable.key==='checked')list()
   };
@@ -190,7 +203,7 @@ $('days').oninput=()=>{
 $('period').onchange=()=>{
  const days=$('period').value==='days';
  $('daysbox').hidden=$('days').disabled=!days;$('days').required=days;$('days').oninput();
- $('allhint').hidden=$('period').value!=='all';
+ $('allhint').hidden=!!fileId||$('period').value!=='all';
  const fixed=$('period').value==='fixed';
  $('dates').hidden=!fixed;$('start').required=$('end').required=fixed;
  $('start').disabled=$('end').disabled=!fixed
@@ -200,8 +213,7 @@ $('new').onclick=()=>editor();
 $('cancel').onclick=()=>{status('');cards()};
 async function save(remove){
  if(remove&&!confirm('Profil „'+current.name+'“ löschen?'))return;
- const data={days:$('days').valueAsNumber,id:current.id,revision:current.revision,delete:remove,ids:[...selected]};
- for(const k of ['name','period','format','start','end'])data[k]=$(k).value;
+ const data={...payload(),delete:remove};
  const buttons=document.querySelectorAll('form button');buttons.forEach(b=>b.disabled=true);
  try{
   profiles=await (await request('save',data)).json();$('query').value='';status(remove?'Profil gelöscht.':'Profil gespeichert.');cards()
@@ -215,3 +227,74 @@ request('init').then(r=>r.json()).then(data=>{
  $('zone').textContent='Zeitzone · '+data.zone;
  $('new').disabled=false;status('');cards()
 }).catch(e=>status(e.message));
+
+let fileId=null, pendingId=null, previewVersion=0;
+function isFile(id){
+ return platforms[id]==='file'||(!platforms[id]&&/^(notify|sensor)\.file(_\d+)?$/.test(id))
+}
+function resetPreview(){
+ previewVersion++;$('mRows').replaceChildren();$('mScroll').hidden=true;$('mStatus').textContent='';
+}
+function showSources(){
+ resetPreview();
+ $('meter').hidden=!fileId;
+
+ $('allhint').hidden=!!fileId||$('period').value!=='all';
+ const box=$('sources');box.replaceChildren();
+ for(const id of selected){
+  if(id!==fileId&&!isFile(id))continue;
+  const line=make('div','','line'),change=make('button','Quelle ändern');
+  change.type='button';change.onclick=()=>chooseSource(id);
+  line.append(make('strong',id+' · '+(id===fileId?'Dateiinhalt':'Entitätsverlauf')),change);
+  box.append(line)
+ }
+}
+function chooseSource(id){
+ pendingId=id;
+ $('sourceId').textContent=id;
+ $('replaceHint').hidden=![...selected].some(key=>key!==id);
+ $('sourceChoice').showModal()
+}
+function applySource(file){
+ const id=pendingId;
+ if(!id)return;
+ if(!file&&fileId&&fileId!==id&&!confirm('Bisherige Dateiauswahl ersetzen?'))return;
+ if(file){
+  if(fileId!==id){$('mTest').checked=true}
+  selected.clear();fileId=id;
+
+ }else if(fileId){
+  selected.delete(fileId);fileId=null
+ }
+ selected.add(id);
+ $('sourceChoice').close();
+ $('period').onchange();showSources();list();
+ if(fileId)$('mPreview').focus()
+}
+$('pickFile').onclick=()=>applySource(true);
+$('pickHistory').onclick=()=>applySource(false);
+$('pickCancel').onclick=()=>$('sourceChoice').close();
+$('sourceChoice').onclose=()=>{pendingId=null};
+
+function payload(){
+ const d={days:$('days').valueAsNumber,id:current.id,revision:current.revision,ids:[...selected],source:fileId?'file':'history'};
+ if(fileId){d.tests=$('mTest').checked}
+ for(const k of ['name','period','format','start','end'])d[k]=$(k).value;
+ return d
+}
+for(const id of ['mTest','period','days','start','end'])$(id).addEventListener('input',resetPreview);
+$('mPreview').onclick=async()=>{
+ resetPreview();
+ const version=previewVersion;
+ $('mStatus').textContent='Datei wird gelesen …';
+ try{
+  const data=await (await request('meter',payload())).json();
+  if(version!==previewVersion)return;
+  for(const row of data.rows){
+   const tr=$('mRows').insertRow();
+   for(const value of row)tr.insertCell().textContent=value
+  }
+  $('mScroll').hidden=!data.count;$('mScroll').scrollTop=0;
+  $('mStatus').textContent=data.count+' Einträge · Vorschau der letzten '+data.rows.length+' Zeilen · Ungültige Zeilen in der Datei: '+data.invalid
+ }catch(err){if(version===previewVersion)$('mStatus').textContent=err.message}
+};

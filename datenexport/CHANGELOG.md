@@ -1,5 +1,21 @@
 # Änderungen
 
+## 20261218.105649
+
+### Deutsch
+
+- Bei Datei-Entitäten zwischen **Dateiinhalt** und **Entitätsverlauf** wählen. Bestehende Profile behalten den Verlauf. Die Quelle lässt sich im Profil ändern.
+- Die App ermittelt die CSV-Datei automatisch. Vorschau für bis zu 50 Ablesungen, optionaler Ausschluss von Testläufen und Export aller Treffer als XLSX, CSV oder JSON mit dem gewählten Zeitraum.
+- Beide Zeitstempel bleiben erhalten. Home-Assistant-Protokollzeilen werden beim Export übersprungen.
+- **Neue Berechtigung:** Lesezugriff auf das Home-Assistant-Konfigurationsverzeichnis zur Dateizuordnung und zum Lesen der CSV. Einzelheiten in der [README](./README.md).
+
+### English
+
+- Choose file contents or entity history for File entities. Existing profiles keep history mode until changed.
+- Automatic CSV resolution, preview of up to 50 readings, optional test filtering and export of all matches for the selected period as XLSX, CSV or JSON.
+- Both timestamps are preserved. Home Assistant log lines are skipped during export.
+- **New permission:** Read-only access to the Home Assistant configuration directory to resolve and read the CSV. See the [README](./README.md).
+
 ## 20261218.095904
 
 ### Deutsch
